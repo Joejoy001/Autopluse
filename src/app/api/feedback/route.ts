@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { forbidFrontDesk, resolveScope } from "@/lib/access";
+import { listFeedback } from "@/lib/repository";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request) {
+  try {
+    const url = new URL(req.url);
+    const scope = resolveScope(req, url.searchParams.get("branchId"));
+    const denied = forbidFrontDesk(scope);
+    if (denied) return denied;
+
+    const sortDirRaw = url.searchParams.get("sortDir");
+    const data = await listFeedback(scope, {
+      search: url.searchParams.get("search") ?? undefined,
+      route: url.searchParams.get("route") ?? undefined,
+      reason: url.searchParams.get("reason") ?? undefined,
+      status: url.searchParams.get("status") ?? undefined,
+      dateFrom: url.searchParams.get("dateFrom") ?? undefined,
+      dateTo: url.searchParams.get("dateTo") ?? undefined,
+      days: url.searchParams.get("days") ?? undefined,
+      sortBy: url.searchParams.get("sortBy") ?? undefined,
+      sortDir: sortDirRaw === "asc" ? "asc" : "desc",
+      demoOnly: url.searchParams.get("demoOnly") === "true",
+    });
+
+    return NextResponse.json(data);
+  } catch (err) {
+    console.error("GET /api/feedback error:", err);
+    return NextResponse.json({ error: "Failed to load feedback." }, { status: 500 });
+  }
+}
