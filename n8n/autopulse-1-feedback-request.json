@@ -1,0 +1,361 @@
+{
+  "name": "AutoPulse – 1 · Feedback Request Email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autopulse-job-completed",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "w1n1",
+      "name": "Job Completed Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1120,
+        -160
+      ],
+      "webhookId": "autopulse-job-completed"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "w1n2",
+      "name": "Poll Fallback (every 3 min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/jobs",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "jobStatus",
+              "value": "completed"
+            },
+            {
+              "name": "requestStatus",
+              "value": "pending"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-demo-role",
+              "value": "head_office"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w1n3",
+      "name": "Fetch Pending Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -880,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst job = j.job ?? j;\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'webhook',\n  jobId: job.id ?? j.jobId,\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  completedAt: job.completedAt ?? j.completedAt ?? null,\n  feedbackToken: job.feedbackToken ?? j.feedbackToken ?? null,\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? null,\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  feedbackUrl: j.feedbackUrl ?? null,\n}};"
+      },
+      "id": "w1n4",
+      "name": "Normalize Webhook Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst name = j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'poll',\n  jobId: j.id ?? j.jobId,\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  completedAt: j.completedAt ?? null,\n  feedbackToken: j.feedbackToken ?? null,\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? null,\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  feedbackUrl: null,\n}};"
+      },
+      "id": "w1n5",
+      "name": "Normalize Polled Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "appBaseUrl",
+              "value": "http://localhost:3000",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "senderName",
+              "value": "AutoPulse Care Team",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "senderEmail",
+              "value": "care@autopulse.ng",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "w1n6",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -400,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst base = (j.appBaseUrl || 'http://localhost:3000').replace(/\\/+$/, '');\nconst link = j.feedbackUrl || (base + '/feedback/' + j.feedbackToken);\nconst subject = 'How was your visit, ' + j.customerFirstName + '?';\nconst body = [\n  '<!doctype html><html><body style=\"margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;\">',\n  '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f4f6f8;padding:24px;\">',\n  '<tr><td align=\"center\">',\n  '<table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:12px;overflow:hidden;\">',\n  '<tr><td style=\"background:#111827;padding:20px 28px;\">',\n  '<span style=\"color:#f59e0b;font-size:20px;font-weight:bold;\">&#9889; AutoPulse</span>',\n  '<span style=\"color:#9ca3af;font-size:12px;margin-left:8px;\">Car Care &middot; Ikeja &middot; Lekki &middot; Surulere</span>',\n  '</td></tr>',\n  '<tr><td style=\"padding:28px;\">',\n  '<h2 style=\"margin:0 0 12px;color:#111827;font-size:20px;\">Hi ' + j.customerFirstName + ', how did we do?</h2>',\n  '<p style=\"margin:0 0 14px;color:#374151;font-size:15px;line-height:1.6;\">',\n  'Thanks for trusting us with your <strong>' + (j.serviceDone || 'recent service') + '</strong>',\n  (j.plateNumber ? ' (vehicle: <strong>' + j.plateNumber + '</strong>)' : ''),\n  ' at our <strong>' + (j.branchName || 'AutoPulse') + '</strong> branch.</p>',\n  '<p style=\"margin:0 0 22px;color:#374151;font-size:15px;line-height:1.6;\">',\n  'Could you spare 30 seconds to tell us how your visit went? Your feedback goes straight to the team that looked after your car.</p>',\n  '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr><td style=\"background:#f59e0b;border-radius:8px;\">',\n  '<a href=\"' + link + '\" style=\"display:inline-block;padding:13px 26px;color:#111827;font-size:15px;font-weight:bold;text-decoration:none;\">Share my feedback &rarr;</a>',\n  '</td></tr></table>',\n  '<p style=\"margin:22px 0 0;color:#6b7280;font-size:12px;line-height:1.6;\">',\n  'The link is personal to this visit and takes less than a minute.<br>',\n  'If the button does not work, copy and paste this link into your browser:<br>',\n  '<span style=\"color:#2563eb;word-break:break-all;\">' + link + '</span></p>',\n  '</td></tr>',\n  '<tr><td style=\"background:#f9fafb;padding:16px 28px;border-top:1px solid #e5e7eb;\">',\n  '<p style=\"margin:0;color:#9ca3af;font-size:11px;line-height:1.6;\">',\n  'You are receiving this because your vehicle was recently serviced at AutoPulse. ',\n  'We never share your details. &mdash; AutoPulse Customer Care</p>',\n  '</td></tr>',\n  '</table></td></tr></table></body></html>'\n].join('');\nreturn { json: { ...j, feedbackLink: link, emailSubject: subject, emailBody: body } };"
+      },
+      "id": "w1n7",
+      "name": "Compose Request Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "if1c",
+              "leftValue": "={{ $json.customerEmail }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w1n8",
+      "name": "Has Customer Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        80,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json.senderName }} <{{ $json.senderEmail }}>",
+        "toEmail": "={{ $json.customerEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.emailBody }}",
+        "options": {}
+      },
+      "id": "w1n9",
+      "name": "Send Feedback Request Email",
+      "type": "n8n-nodes-base.sendEmail",
+      "typeVersion": 2.1,
+      "position": [
+        320,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Config').item.json.appBaseUrl }}/api/jobs/{{ $('Config').item.json.jobId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-demo-role",
+              "value": "head_office"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ feedbackRequestStatus: 'sent' }) }}",
+        "options": {}
+      },
+      "id": "w1n10",
+      "name": "Mark Request Sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        -140
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "w1n11",
+      "name": "No Email On File (skip – share manually)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        320,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Job Completed Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Webhook Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Fallback (every 3 min)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Pending Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Pending Jobs": {
+      "main": [
+        [
+          {
+            "node": "Normalize Polled Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Webhook Job": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Polled Job": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Compose Request Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Request Email": {
+      "main": [
+        [
+          {
+            "node": "Has Customer Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Customer Email?": {
+      "main": [
+        [
+          {
+            "node": "Send Feedback Request Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Email On File (skip – share manually)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Feedback Request Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Request Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,572 @@
+{
+  "name": "AutoPulse – 2 · AI Scoring, Routing & Manager Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autopulse-feedback-received",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "w2n1",
+      "name": "Feedback Received Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1300,
+        -160
+      ],
+      "webhookId": "autopulse-feedback-received"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 3
+            }
+          ]
+        }
+      },
+      "id": "w2n2",
+      "name": "Poll Fallback (every 3 min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1300,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3000/api/feedback",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "route",
+              "value": "waiting_for_score"
+            },
+            {
+              "name": "limit",
+              "value": "20"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-demo-role",
+              "value": "head_office"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w2n3",
+      "name": "Fetch Unscored Feedback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1060,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst fb = j.feedback ?? j;\nconst job = j.job ?? {};\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'webhook',\n  feedbackId: fb.id ?? j.feedbackId,\n  message: fb.message ?? j.message ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? null,\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  jobCompletedAt: job.completedAt ?? j.jobCompletedAt ?? null,\n  submittedAt: j.sentAt ?? j.submittedAt ?? null,\n}};"
+      },
+      "id": "w2n4",
+      "name": "Normalize Webhook Feedback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1060,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst name = j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'poll',\n  feedbackId: j.id ?? j.feedbackId,\n  message: j.message ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? null,\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  jobCompletedAt: j.jobCompletedAt ?? null,\n  submittedAt: j.submittedAt ?? null,\n}};"
+      },
+      "id": "w2n5",
+      "name": "Normalize Polled Feedback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -820,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "appBaseUrl",
+              "value": "http://localhost:3000",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "aiUrl",
+              "value": "https://api.openai.com/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "aiModel",
+              "value": "gpt-4o-mini",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "managerEmail",
+              "value": "manager@autopulse.ng",
+              "type": "string"
+            },
+            {
+              "id": "d5",
+              "name": "reviewerEmail",
+              "value": "reviews@autopulse.ng",
+              "type": "string"
+            },
+            {
+              "id": "d6",
+              "name": "senderName",
+              "value": "AutoPulse Reputation Engine",
+              "type": "string"
+            },
+            {
+              "id": "d7",
+              "name": "senderEmail",
+              "value": "care@autopulse.ng",
+              "type": "string"
+            },
+            {
+              "id": "d8",
+              "name": "webhookSecret",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "w2n6",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -580,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst system = [\n  'You are the feedback-scoring engine for AutoPulse, a car-care and auto-repair chain in Lagos, Nigeria (branches: Ikeja, Lekki, Surulere).',\n  '',\n  'You receive one piece of customer feedback about a completed repair job. Read what the customer ACTUALLY wrote and score it. Never use keyword matching \\u2014 a mild \"it was fine, a bit slow\" and a furious \"you people ruined my car\" must score very differently even though both are negative.',\n  '',\n  'Return ONLY a JSON object with exactly these fields:',\n  '{',\n  '  \"sentimentScore\": <integer -100..100>,',\n  '  \"severity\": <integer 1..5>,',\n  '  \"confidence\": <integer 0..100>,',\n  '  \"reason\": <\"delay\" | \"botched_job\" | \"staff_attitude\" | \"price\" | \"customer_service\" | null>,',\n  '  \"draftReply\": <string | null>,',\n  '  \"aiNotes\": <string | null>',\n  '}',\n  '',\n  'Field meanings:',\n  '- sentimentScore: how positive or negative the actual words are. -100 = furious, 0 = neutral or mixed, +100 = delighted.',\n  '- severity: how serious the problem is. 1 = trivial nit, 3 = real inconvenience, 5 = dangerous or botched work.',\n  '- confidence: how confidently this message can be understood and scored. If the text is ambiguous, garbled, or not really feedback, set this BELOW 65 so a human reviews it.',\n  '- reason: the main complaint theme. Use null when the feedback is positive or has no complaint.',\n  '',\n  'draftReply rules (negative feedback only \\u2014 always null when sentimentScore >= 0):',\n  '- Empathetic and professional, addressed to that specific customer.',\n  '- References what they ACTUALLY complained about \\u2014 the specifics of their message, not just their name.',\n  '- A brief apology plus a concrete offer to make it right (a call-back, re-inspection, or rework at the branch).',\n  '- Never blame the customer, never make excuses, never promise refunds or discounts.',\n  '- 60\\u2013140 words, signed exactly: AutoPulse Customer Care',\n  '- This is only a DRAFT for a human teammate to review and send manually \\u2014 it is never sent automatically.',\n  '',\n  'aiNotes rules: 1\\u20132 sentences for the internal team: what stood out and the suggested next step (mention severity drivers, safety risk, or repeat frustration).',\n].join('\\n');\n\nconst user = JSON.stringify({\n  customerName: j.customerName,\n  branch: j.branchName,\n  vehiclePlate: j.plateNumber,\n  serviceDone: j.serviceDone,\n  jobCompletedAt: j.jobCompletedAt,\n  feedbackSubmittedAt: j.submittedAt,\n  feedbackMessage: j.message,\n});\n\nreturn { json: {\n  ...j,\n  aiRequestBody: {\n    model: j.aiModel,\n    temperature: 0.2,\n    response_format: { type: 'json_object' },\n    messages: [\n      { role: 'system', content: system },\n      { role: 'user', content: user },\n    ],\n  },\n}};"
+      },
+      "id": "w2n7",
+      "name": "Build AI Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -340,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.aiUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.aiRequestBody) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "w2n8",
+      "name": "AI Sentiment Scoring",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -100,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $('Build AI Request').item.json;\nlet raw = {};\ntry {\n  const content = ($json.choices && $json.choices[0] && $json.choices[0].message && $json.choices[0].message.content) || '{}';\n  raw = JSON.parse(content);\n} catch (e) {\n  raw = {};\n}\nfunction clampInt(v, min, max, dflt) {\n  const n = Math.round(Number(v));\n  if (!Number.isFinite(n)) return dflt;\n  return Math.max(min, Math.min(max, n));\n}\nconst sentimentScore = clampInt(raw.sentimentScore, -100, 100, 0);\nconst severity = clampInt(raw.severity, 1, 5, 3);\n// A parse failure yields confidence 0 -> the app routes it to needs_human_review.\nconst confidence = clampInt(raw.confidence, 0, 100, 0);\nconst REASONS = ['delay', 'botched_job', 'staff_attitude', 'price', 'customer_service'];\nconst reason = REASONS.indexOf(raw.reason) >= 0 ? raw.reason : null;\nlet draftReply = (typeof raw.draftReply === 'string' && raw.draftReply.trim()) ? raw.draftReply.trim().slice(0, 4000) : null;\nif (sentimentScore >= 0) draftReply = null;\nconst aiNotes = (typeof raw.aiNotes === 'string' && raw.aiNotes.trim()) ? raw.aiNotes.trim().slice(0, 2000) : null;\n\nreturn { json: {\n  feedbackId: ctx.feedbackId,\n  message: ctx.message,\n  sentimentScore, severity, confidence, reason, draftReply, aiNotes,\n  customerName: ctx.customerName,\n  customerFirstName: ctx.customerFirstName,\n  customerEmail: ctx.customerEmail,\n  customerPhone: ctx.customerPhone,\n  branchName: ctx.branchName,\n  plateNumber: ctx.plateNumber,\n  serviceDone: ctx.serviceDone,\n  appBaseUrl: ctx.appBaseUrl,\n  webhookSecret: ctx.webhookSecret,\n  managerEmail: ctx.managerEmail,\n  reviewerEmail: ctx.reviewerEmail,\n  senderName: ctx.senderName,\n  senderEmail: ctx.senderEmail,\n}};"
+      },
+      "id": "w2n9",
+      "name": "Parse AI Score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.appBaseUrl }}/api/webhooks/n8n/score",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-webhook-secret",
+              "value": "={{ $json.webhookSecret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ feedbackId: $json.feedbackId, sentimentScore: $json.sentimentScore, severity: $json.severity, confidence: $json.confidence, reason: $json.reason, draftReply: $json.draftReply, aiNotes: $json.aiNotes }) }}",
+        "options": {}
+      },
+      "id": "w2n10",
+      "name": "Post Score to App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $('Parse AI Score').item.json;\nconst resp = $json;\nreturn { json: {\n  ...ctx,\n  route: resp.route ?? null,\n  triggers: resp.triggers ?? [],\n  scoreApplied: resp.ok === true,\n}};"
+      },
+      "id": "w2n11",
+      "name": "Merge Route Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "if2c",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "manager_alert",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w2n12",
+      "name": "Manager Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst LABELS = {\n  high_severity: 'High severity',\n  botched_job: 'Botched job',\n  repeat_complaint: 'Repeat complaint \\u2014 this customer has complained before',\n};\nconst triggerText = (j.triggers || []).map(function (t) { return LABELS[t] || t; }).join(' \\u00b7 ') || 'n/a';\nconst reasonText = j.reason ? String(j.reason).replace(/_/g, ' ') : 'not categorized';\nconst base = (j.appBaseUrl || '').replace(/\\/+$/, '');\nconst dashboardLink = base + '/alerts';\nconst sentimentText = (j.sentimentScore > 0 ? '+' : '') + j.sentimentScore;\nconst subject = '[AutoPulse ALERT] ' + (j.branchName || 'Branch') + ' \\u2014 ' + triggerText;\nconst rows = [\n  ['Branch', j.branchName || ''],\n  ['Customer', j.customerName + (j.customerPhone ? ' \\u00b7 ' + j.customerPhone : '')],\n  ['Vehicle / service', (j.plateNumber || 'n/a') + ' \\u00b7 ' + (j.serviceDone || '')],\n  ['Sentiment / severity', sentimentText + ' / ' + j.severity + ' (confidence ' + j.confidence + '%)'],\n  ['Reason', reasonText],\n  ['Alert triggers', triggerText],\n];\nlet body = [\n  '<!doctype html><html><body style=\"margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;\">',\n  '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f4f6f8;padding:24px;\">',\n  '<tr><td align=\"center\">',\n  '<table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:12px;overflow:hidden;\">',\n  '<tr><td style=\"background:#991b1b;padding:18px 26px;\">',\n  '<span style=\"color:#ffffff;font-size:16px;font-bold:bold;font-weight:bold;\">&#9888; Manager alert \\u2014 action needed</span>',\n  '</td></tr>',\n  '<tr><td style=\"padding:26px;\">',\n  '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;border-collapse:collapse;\">',\n].join('');\nfor (const r of rows) {\n  body += '<tr><td style=\"padding:6px 0;color:#6b7280;font-size:12px;width:150px;vertical-align:top;\">' + r[0] + '</td>' +\n          '<td style=\"padding:6px 0;color:#111827;font-size:14px;font-weight:bold;\">' + r[1] + '</td></tr>';\n}\nbody += [\n  '</table>',\n  '<div style=\"background:#fef2f2;border-left:4px solid #dc2626;border-radius:0 8px 8px 0;padding:12px 14px;margin:18px 0;\">',\n  '<div style=\"color:#991b1b;font-size:11px;font-weight:bold;text-transform:uppercase;margin-bottom:6px;\">What the customer said</div>',\n  '<div style=\"color:#374151;font-size:14px;line-height:1.6;\">&ldquo;' + String(j.message || '').replace(/</g, '&lt;') + '&rdquo;</div>',\n  '</div>',\n].join('');\nif (j.draftReply) {\n  body += [\n    '<div style=\"background:#f0f9ff;border-left:4px solid #2563eb;border-radius:0 8px 8px 0;padding:12px 14px;margin:0 0 18px;\">',\n    '<div style=\"color:#1e40af;font-size:11px;font-weight:bold;text-transform:uppercase;margin-bottom:6px;\">AI-drafted reply (review before sending \\u2014 never sent automatically)</div>',\n    '<div style=\"color:#374151;font-size:13px;line-height:1.6;white-space:pre-wrap;\">' + String(j.draftReply).replace(/</g, '&lt;') + '</div>',\n    '</div>',\n  ].join('');\n}\nif (j.aiNotes) {\n  body += '<p style=\"margin:0 0 16px;color:#6b7280;font-size:12px;line-height:1.6;\"><strong>AI notes:</strong> ' + String(j.aiNotes).replace(/</g, '&lt;') + '</p>';\n}\nbody += [\n  '<a href=\"' + dashboardLink + '\" style=\"display:inline-block;background:#111827;color:#ffffff;padding:12px 22px;border-radius:8px;font-size:14px;font-weight:bold;text-decoration:none;\">Open on the dashboard &rarr;</a>',\n  '</td></tr>',\n  '<tr><td style=\"background:#f9fafb;padding:14px 26px;border-top:1px solid #e5e7eb;\">',\n  '<p style=\"margin:0;color:#9ca3af;font-size:11px;\">Sent automatically by the AutoPulse n8n workflow \\u00b7 Nothing is sent to the customer without a human.</p>',\n  '</td></tr></table></td></tr></table></body></html>',\n].join('');\nreturn { json: { ...j, emailSubject: subject, emailBody: body } };"
+      },
+      "id": "w2n13",
+      "name": "Compose Manager Alert Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json.senderName }} <{{ $json.senderEmail }}>",
+        "toEmail": "={{ $json.managerEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.emailBody }}",
+        "options": {}
+      },
+      "id": "w2n14",
+      "name": "Send Manager Alert Email",
+      "type": "n8n-nodes-base.sendEmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "if3c",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "needs_human_review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w2n15",
+      "name": "Needs Human Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst base = (j.appBaseUrl || '').replace(/\\/+$/, '');\nconst subject = '[AutoPulse] Feedback needs a human look \\u2014 ' + (j.branchName || 'branch');\nconst body = [\n  '<!doctype html><html><body style=\"margin:0;padding:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;\">',\n  '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f4f6f8;padding:24px;\">',\n  '<tr><td align=\"center\">',\n  '<table role=\"presentation\" width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#ffffff;border-radius:12px;overflow:hidden;\">',\n  '<tr><td style=\"background:#92400e;padding:18px 26px;\">',\n  '<span style=\"color:#ffffff;font-size:15px;font-weight:bold;\">&#128269; Feedback needs a human look</span>',\n  '</td></tr>',\n  '<tr><td style=\"padding:26px;\">',\n  '<p style=\"margin:0 0 14px;color:#374151;font-size:14px;line-height:1.6;\">',\n  'The AI could not confidently score this feedback (confidence ' + j.confidence + '%), so it was flagged for human review instead of being routed automatically.</p>',\n  '<div style=\"background:#fffbeb;border-left:4px solid #f59e0b;border-radius:0 8px 8px 0;padding:12px 14px;margin:0 0 18px;\">',\n  '<div style=\"color:#92400e;font-size:11px;font-weight:bold;text-transform:uppercase;margin-bottom:6px;\">Customer message</div>',\n  '<div style=\"color:#374151;font-size:14px;line-height:1.6;\">&ldquo;' + String(j.message || '').replace(/</g, '&lt;') + '&rdquo;</div>',\n  '</div>',\n  '<a href=\"' + base + '/review\" style=\"display:inline-block;background:#111827;color:#ffffff;padding:12px 22px;border-radius:8px;font-size:14px;font-weight:bold;text-decoration:none;\">Review it now &rarr;</a>',\n  '</td></tr></table></td></tr></table></body></html>',\n].join('');\nreturn { json: { ...j, emailSubject: subject, emailBody: body } };"
+      },
+      "id": "w2n16",
+      "name": "Compose Review Nudge Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json.senderName }} <{{ $json.senderEmail }}>",
+        "toEmail": "={{ $json.reviewerEmail }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailFormat": "html",
+        "html": "={{ $json.emailBody }}",
+        "options": {}
+      },
+      "id": "w2n17",
+      "name": "Send Review Nudge Email",
+      "type": "n8n-nodes-base.sendEmail",
+      "typeVersion": 2.1,
+      "position": [
+        1340,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Feedback Received Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Webhook Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Fallback (every 3 min)": {
+      "main": [
+        [
+          {
+            "node": "Fetch Unscored Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Unscored Feedback": {
+      "main": [
+        [
+          {
+            "node": "Normalize Polled Feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Webhook Feedback": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Polled Feedback": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Build AI Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Request": {
+      "main": [
+        [
+          {
+            "node": "AI Sentiment Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Sentiment Scoring": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Score": {
+      "main": [
+        [
+          {
+            "node": "Post Score to App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Score to App": {
+      "main": [
+        [
+          {
+            "node": "Merge Route Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Route Result": {
+      "main": [
+        [
+          {
+            "node": "Manager Alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manager Alert?": {
+      "main": [
+        [
+          {
+            "node": "Compose Manager Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs Human Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compose Manager Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Send Manager Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Human Review?": {
+      "main": [
+        [
+          {
+            "node": "Compose Review Nudge Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Compose Review Nudge Email": {
+      "main": [
+        [
+          {
+            "node": "Send Review Nudge Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

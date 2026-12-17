@@ -32,6 +32,7 @@ import {
   normalizePlateNumber,
   plateSearchKey,
 } from "./utils";
+import { notifyFeedbackReceived, notifyJobCompleted } from "./notify";
 
 let seedPromise: Promise<void> | null = null;
 
@@ -431,7 +432,15 @@ export async function updateJob(
     .limit(1);
 
   if (!joined) return null;
-  return mapJobRow(joined);
+  const result = mapJobRow(joined);
+
+  // n8n integration: fire-and-forget when a job is newly marked complete so the
+  // feedback-request workflow can email the customer their private link.
+  if (patch.jobStatus === "completed" && existing.jobStatus !== "completed") {
+    notifyJobCompleted(result);
+  }
+
+  return result;
 }
 
 export async function getPublicFeedbackJob(token: string): Promise<PublicFeedbackJob | null> {
@@ -477,9 +486,13 @@ export async function submitPublicFeedback(
   const [row] = await db
     .select({
       job: jobs,
+      branch: branches,
+      customer: customers,
       existingFb: feedback,
     })
     .from(jobs)
+    .innerJoin(branches, eq(jobs.branchId, branches.id))
+    .innerJoin(customers, eq(jobs.customerId, customers.id))
     .leftJoin(feedback, eq(feedback.jobId, jobs.id))
     .where(eq(jobs.feedbackToken, token.trim()))
     .limit(1);
@@ -522,6 +535,30 @@ export async function submitPublicFeedback(
       .set({ feedbackRequestStatus: "sent", feedbackRequestSentAt: now })
       .where(eq(jobs.id, row.job.id));
   }
+
+  // n8n integration: fire-and-forget so the AI scoring workflow can pick the
+  // message up immediately and call back through /api/webhooks/n8n/score.
+  notifyFeedbackReceived({
+    feedbackId: newId,
+    message: message.trim(),
+    job: {
+      id: row.job.id,
+      plateNumber: row.job.plateNumber,
+      serviceDone: row.job.serviceDone,
+      completedAt: row.job.completedAt,
+      feedbackToken: row.job.feedbackToken,
+    },
+    customer: {
+      name: row.customer.name,
+      email: row.customer.email,
+      phone: row.customer.phone,
+    },
+    branch: {
+      id: row.branch.id,
+      slug: row.branch.slug,
+      name: row.branch.name,
+    },
+  });
 
   return { id: newId, alreadySubmitted: false };
 }
