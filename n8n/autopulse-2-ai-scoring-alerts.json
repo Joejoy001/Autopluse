@@ -77,7 +77,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json;\nconst fb = j.feedback ?? j;\nconst job = j.job ?? {};\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'webhook',\n  feedbackId: fb.id ?? j.feedbackId,\n  message: fb.message ?? j.message ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? null,\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  jobCompletedAt: job.completedAt ?? j.jobCompletedAt ?? null,\n  submittedAt: j.sentAt ?? j.submittedAt ?? null,\n}};"
+        "jsCode": "const j = $json;\nconst fb = j.feedback ?? j;\nconst job = j.job ?? {};\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'webhook',\n  feedbackId: fb.id ?? j.feedbackId,\n  jobId: job.id ?? j.jobId ?? '',\n  branchId: branch.id ?? j.branchId ?? '',\n  customerId: customer.id ?? j.customerId ?? '',\n  channel: fb.channel ?? j.channel ?? 'form',\n  message: fb.message ?? j.message ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? null,\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  jobCompletedAt: job.completedAt ?? j.jobCompletedAt ?? null,\n  submittedAt: j.sentAt ?? j.submittedAt ?? null,\n}};"
       },
       "id": "w2n4",
       "name": "Normalize Webhook Feedback",
@@ -91,7 +91,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json;\nconst name = j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'poll',\n  feedbackId: j.id ?? j.feedbackId,\n  message: j.message ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? null,\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  jobCompletedAt: j.jobCompletedAt ?? null,\n  submittedAt: j.submittedAt ?? null,\n}};"
+        "jsCode": "const j = $json;\nconst name = j.customerName ?? 'Customer';\nreturn { json: {\n  source: 'poll',\n  feedbackId: j.id ?? j.feedbackId,\n  jobId: j.jobId ?? '',\n  branchId: j.branchId ?? '',\n  customerId: j.customerId ?? '',\n  channel: j.channel ?? 'form',\n  message: j.message ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? null,\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  jobCompletedAt: j.jobCompletedAt ?? null,\n  submittedAt: j.submittedAt ?? null,\n}};"
       },
       "id": "w2n5",
       "name": "Normalize Polled Feedback",
@@ -110,18 +110,6 @@
               "id": "d1",
               "name": "appBaseUrl",
               "value": "http://localhost:3000",
-              "type": "string"
-            },
-            {
-              "id": "d2",
-              "name": "aiUrl",
-              "value": "https://api.openai.com/v1/chat/completions",
-              "type": "string"
-            },
-            {
-              "id": "d3",
-              "name": "aiModel",
-              "value": "gpt-4o-mini",
               "type": "string"
             },
             {
@@ -171,7 +159,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json;\nconst system = [\n  'You are the feedback-scoring engine for AutoPulse, a car-care and auto-repair chain in Lagos, Nigeria (branches: Ikeja, Lekki, Surulere).',\n  '',\n  'You receive one piece of customer feedback about a completed repair job. Read what the customer ACTUALLY wrote and score it. Never use keyword matching \\u2014 a mild \"it was fine, a bit slow\" and a furious \"you people ruined my car\" must score very differently even though both are negative.',\n  '',\n  'Return ONLY a JSON object with exactly these fields:',\n  '{',\n  '  \"sentimentScore\": <integer -100..100>,',\n  '  \"severity\": <integer 1..5>,',\n  '  \"confidence\": <integer 0..100>,',\n  '  \"reason\": <\"delay\" | \"botched_job\" | \"staff_attitude\" | \"price\" | \"customer_service\" | null>,',\n  '  \"draftReply\": <string | null>,',\n  '  \"aiNotes\": <string | null>',\n  '}',\n  '',\n  'Field meanings:',\n  '- sentimentScore: how positive or negative the actual words are. -100 = furious, 0 = neutral or mixed, +100 = delighted.',\n  '- severity: how serious the problem is. 1 = trivial nit, 3 = real inconvenience, 5 = dangerous or botched work.',\n  '- confidence: how confidently this message can be understood and scored. If the text is ambiguous, garbled, or not really feedback, set this BELOW 65 so a human reviews it.',\n  '- reason: the main complaint theme. Use null when the feedback is positive or has no complaint.',\n  '',\n  'draftReply rules (negative feedback only \\u2014 always null when sentimentScore >= 0):',\n  '- Empathetic and professional, addressed to that specific customer.',\n  '- References what they ACTUALLY complained about \\u2014 the specifics of their message, not just their name.',\n  '- A brief apology plus a concrete offer to make it right (a call-back, re-inspection, or rework at the branch).',\n  '- Never blame the customer, never make excuses, never promise refunds or discounts.',\n  '- 60\\u2013140 words, signed exactly: AutoPulse Customer Care',\n  '- This is only a DRAFT for a human teammate to review and send manually \\u2014 it is never sent automatically.',\n  '',\n  'aiNotes rules: 1\\u20132 sentences for the internal team: what stood out and the suggested next step (mention severity drivers, safety risk, or repeat frustration).',\n].join('\\n');\n\nconst user = JSON.stringify({\n  customerName: j.customerName,\n  branch: j.branchName,\n  vehiclePlate: j.plateNumber,\n  serviceDone: j.serviceDone,\n  jobCompletedAt: j.jobCompletedAt,\n  feedbackSubmittedAt: j.submittedAt,\n  feedbackMessage: j.message,\n});\n\nreturn { json: {\n  ...j,\n  aiRequestBody: {\n    model: j.aiModel,\n    temperature: 0.2,\n    response_format: { type: 'json_object' },\n    messages: [\n      { role: 'system', content: system },\n      { role: 'user', content: user },\n    ],\n  },\n}};"
+        "jsCode": "const j = $json;\nconst system = [\n  'You are the feedback-scoring engine for AutoPulse, a car-care and auto-repair chain in Lagos, Nigeria (branches: Ikeja, Lekki, Surulere).',\n  '',\n  'You receive one piece of customer feedback about a completed repair job. Read what the customer ACTUALLY wrote and score it. Never use keyword matching \\u2014 a mild \"it was fine, a bit slow\" and a furious \"you people ruined my car\" must score very differently even though both are negative.',\n  '',\n  'Return ONLY a JSON object with exactly these fields:',\n  '{',\n  '  \"sentimentScore\": <integer -100..100>,',\n  '  \"severity\": <integer 1..5>,',\n  '  \"confidence\": <integer 0..100>,',\n  '  \"reason\": <\"delay\" | \"botched_job\" | \"staff_attitude\" | \"price\" | \"customer_service\" | null>,',\n  '  \"draftReply\": <string | null>,',\n  '  \"aiNotes\": <string | null>',\n  '}',\n  '',\n  'Field meanings:',\n  '- sentimentScore: how positive or negative the actual words are. -100 = furious, 0 = neutral or mixed, +100 = delighted.',\n  '- severity: how serious the problem is. 1 = trivial nit, 3 = real inconvenience, 5 = dangerous or botched work.',\n  '- confidence: how confidently this message can be understood and scored. If the text is ambiguous, garbled, or not really feedback, set this BELOW 65 so a human reviews it.',\n  '- reason: the main complaint theme. Use null when the feedback is positive or has no complaint.',\n  '',\n  'draftReply rules (negative feedback only \\u2014 always null when sentimentScore >= 0):',\n  '- Empathetic and professional, addressed to that specific customer.',\n  '- References what they ACTUALLY complained about \\u2014 the specifics of their message, not just their name.',\n  '- A brief apology plus a concrete offer to make it right (a call-back, re-inspection, or rework at the branch).',\n  '- Never blame the customer, never make excuses, never promise refunds or discounts.',\n  '- 60\\u2013140 words, signed exactly: AutoPulse Customer Care',\n  '- This is only a DRAFT for a human teammate to review and send manually \\u2014 it is never sent automatically.',\n  '',\n  'aiNotes rules: 1\\u20132 sentences for the internal team: what stood out and the suggested next step (mention severity drivers, safety risk, or repeat frustration).',\n].join('\\n');\n\nconst user = JSON.stringify({\n  customerName: j.customerName,\n  branch: j.branchName,\n  vehiclePlate: j.plateNumber,\n  serviceDone: j.serviceDone,\n  jobCompletedAt: j.jobCompletedAt,\n  feedbackSubmittedAt: j.submittedAt,\n  feedbackMessage: j.message,\n});\n\nreturn { json: { ...j, aiSystemPrompt: system, aiUserPrompt: user } };"
       },
       "id": "w2n7",
       "name": "Build AI Request",
@@ -184,21 +172,31 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $json.aiUrl }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.aiRequestBody) }}",
-        "options": {
-          "timeout": 90000
-        }
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "id"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "={{ $json.aiSystemPrompt }}"
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.aiUserPrompt }}"
+            }
+          ]
+        },
+        "options": {}
       },
       "id": "w2n8",
-      "name": "AI Sentiment Scoring",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "name": "AI Sentiment Scoring (OpenAI)",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1.8,
       "position": [
         -100,
         -20
@@ -207,7 +205,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const ctx = $('Build AI Request').item.json;\nlet raw = {};\ntry {\n  const content = ($json.choices && $json.choices[0] && $json.choices[0].message && $json.choices[0].message.content) || '{}';\n  raw = JSON.parse(content);\n} catch (e) {\n  raw = {};\n}\nfunction clampInt(v, min, max, dflt) {\n  const n = Math.round(Number(v));\n  if (!Number.isFinite(n)) return dflt;\n  return Math.max(min, Math.min(max, n));\n}\nconst sentimentScore = clampInt(raw.sentimentScore, -100, 100, 0);\nconst severity = clampInt(raw.severity, 1, 5, 3);\n// A parse failure yields confidence 0 -> the app routes it to needs_human_review.\nconst confidence = clampInt(raw.confidence, 0, 100, 0);\nconst REASONS = ['delay', 'botched_job', 'staff_attitude', 'price', 'customer_service'];\nconst reason = REASONS.indexOf(raw.reason) >= 0 ? raw.reason : null;\nlet draftReply = (typeof raw.draftReply === 'string' && raw.draftReply.trim()) ? raw.draftReply.trim().slice(0, 4000) : null;\nif (sentimentScore >= 0) draftReply = null;\nconst aiNotes = (typeof raw.aiNotes === 'string' && raw.aiNotes.trim()) ? raw.aiNotes.trim().slice(0, 2000) : null;\n\nreturn { json: {\n  feedbackId: ctx.feedbackId,\n  message: ctx.message,\n  sentimentScore, severity, confidence, reason, draftReply, aiNotes,\n  customerName: ctx.customerName,\n  customerFirstName: ctx.customerFirstName,\n  customerEmail: ctx.customerEmail,\n  customerPhone: ctx.customerPhone,\n  branchName: ctx.branchName,\n  plateNumber: ctx.plateNumber,\n  serviceDone: ctx.serviceDone,\n  appBaseUrl: ctx.appBaseUrl,\n  webhookSecret: ctx.webhookSecret,\n  managerEmail: ctx.managerEmail,\n  reviewerEmail: ctx.reviewerEmail,\n  senderName: ctx.senderName,\n  senderEmail: ctx.senderEmail,\n}};"
+        "jsCode": "const ctx = $('Build AI Request').item.json;\nlet raw = {};\ntry {\n  // Native OpenAI node (Message a Model) returns the reply in message.content.\n  const content = ($json.message && $json.message.content)\n    || ($json.choices && $json.choices[0] && $json.choices[0].message && $json.choices[0].message.content)\n    || '{}';\n  raw = JSON.parse(content);\n} catch (e) {\n  raw = {};\n}\nfunction clampInt(v, min, max, dflt) {\n  const n = Math.round(Number(v));\n  if (!Number.isFinite(n)) return dflt;\n  return Math.max(min, Math.min(max, n));\n}\nconst sentimentScore = clampInt(raw.sentimentScore, -100, 100, 0);\nconst severity = clampInt(raw.severity, 1, 5, 3);\n// A parse failure yields confidence 0 -> the app routes it to needs_human_review.\nconst confidence = clampInt(raw.confidence, 0, 100, 0);\nconst REASONS = ['delay', 'botched_job', 'staff_attitude', 'price', 'customer_service'];\nconst reason = REASONS.indexOf(raw.reason) >= 0 ? raw.reason : null;\nlet draftReply = (typeof raw.draftReply === 'string' && raw.draftReply.trim()) ? raw.draftReply.trim().slice(0, 4000) : null;\nif (sentimentScore >= 0) draftReply = null;\nconst aiNotes = (typeof raw.aiNotes === 'string' && raw.aiNotes.trim()) ? raw.aiNotes.trim().slice(0, 2000) : null;\n\nreturn { json: {\n  feedbackId: ctx.feedbackId,\n  jobId: ctx.jobId,\n  branchId: ctx.branchId,\n  customerId: ctx.customerId,\n  channel: ctx.channel,\n  submittedAt: ctx.submittedAt,\n  message: ctx.message,\n  sentimentScore, severity, confidence, reason, draftReply, aiNotes,\n  customerName: ctx.customerName,\n  customerFirstName: ctx.customerFirstName,\n  customerEmail: ctx.customerEmail,\n  customerPhone: ctx.customerPhone,\n  branchName: ctx.branchName,\n  plateNumber: ctx.plateNumber,\n  serviceDone: ctx.serviceDone,\n  appBaseUrl: ctx.appBaseUrl,\n  webhookSecret: ctx.webhookSecret,\n  managerEmail: ctx.managerEmail,\n  reviewerEmail: ctx.reviewerEmail,\n  senderName: ctx.senderName,\n  senderEmail: ctx.senderEmail,\n}};"
       },
       "id": "w2n9",
       "name": "Parse AI Score",
@@ -388,6 +386,569 @@
         1340,
         120
       ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1Sb7aFm3TlmWrtqGn8DcFXnAoDXv9vnzkdpwBngSqDIM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Feedback",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.feedbackId }}",
+            "jobId": "={{ $json.jobId }}",
+            "branchId": "={{ $json.branchId }}",
+            "branchName": "={{ $json.branchName }}",
+            "customerId": "={{ $json.customerId }}",
+            "customerName": "={{ $json.customerName }}",
+            "customerPhone": "={{ $json.customerPhone }}",
+            "plateNumber": "={{ $json.plateNumber }}",
+            "serviceDone": "={{ $json.serviceDone }}",
+            "message": "={{ $json.message }}",
+            "sentimentScore": "={{ $json.sentimentScore }}",
+            "severity": "={{ $json.severity }}",
+            "confidence": "={{ $json.confidence }}",
+            "route": "={{ $json.route }}",
+            "reason": "={{ $json.reason }}",
+            "draftReply": "={{ $json.draftReply }}",
+            "aiNotes": "={{ $json.aiNotes }}",
+            "alertTriggers": "={{ ($json.triggers || []).join(',') }}",
+            "channel": "={{ $json.channel }}",
+            "submittedAt": "={{ $json.submittedAt }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jobId",
+              "displayName": "jobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "branchId",
+              "displayName": "branchId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "branchName",
+              "displayName": "branchName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerId",
+              "displayName": "customerId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerPhone",
+              "displayName": "customerPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plateNumber",
+              "displayName": "plateNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "serviceDone",
+              "displayName": "serviceDone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentimentScore",
+              "displayName": "sentimentScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draftReply",
+              "displayName": "draftReply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "aiNotes",
+              "displayName": "aiNotes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alertTriggers",
+              "displayName": "alertTriggers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priorNegativeCount",
+              "displayName": "priorNegativeCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alertId",
+              "displayName": "alertId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alertStatus",
+              "displayName": "alertStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isDemoCase",
+              "displayName": "isDemoCase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "updatedAt",
+              "displayName": "updatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w2n18",
+      "name": "Upsert Score to Sheet (Feedback)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        740,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Sb7aFm3TlmWrtqGn8DcFXnAoDXv9vnzkdpwBngSqDIM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Alerts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "feedbackId": "={{ $json.feedbackId }}",
+            "branchId": "={{ $json.branchId }}",
+            "branchName": "={{ $json.branchName }}",
+            "customerName": "={{ $json.customerName }}",
+            "customerPhone": "={{ $json.customerPhone }}",
+            "plateNumber": "={{ $json.plateNumber }}",
+            "serviceDone": "={{ $json.serviceDone }}",
+            "message": "={{ $json.message }}",
+            "sentimentScore": "={{ $json.sentimentScore }}",
+            "severity": "={{ $json.severity }}",
+            "confidence": "={{ $json.confidence }}",
+            "triggers": "={{ ($json.triggers || []).join(',') }}",
+            "reason": "={{ $json.reason }}",
+            "draftReply": "={{ $json.draftReply }}",
+            "status": "open",
+            "channel": "={{ $json.channel }}",
+            "submittedAt": "={{ $json.submittedAt }}",
+            "createdAt": "={{ $now.setZone('Africa/Lagos').toFormat('yyyy-LL-dd HH:mm') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "feedbackId",
+              "displayName": "feedbackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "branchId",
+              "displayName": "branchId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "branchName",
+              "displayName": "branchName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerPhone",
+              "displayName": "customerPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "plateNumber",
+              "displayName": "plateNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "serviceDone",
+              "displayName": "serviceDone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentimentScore",
+              "displayName": "sentimentScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confidence",
+              "displayName": "confidence",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "triggers",
+              "displayName": "triggers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "draftReply",
+              "displayName": "draftReply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolutionNote",
+              "displayName": "resolutionNote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolvedAt",
+              "displayName": "resolvedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolvedBy",
+              "displayName": "resolvedBy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "priorComplaints",
+              "displayName": "priorComplaints",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "feedbackStatus",
+              "displayName": "feedbackStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isDemoCase",
+              "displayName": "isDemoCase",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submittedAt",
+              "displayName": "submittedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "createdAt",
+              "displayName": "createdAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w2n19",
+      "name": "Log Alert to Sheet (Alerts)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1580,
+        -140
+      ]
     }
   ],
   "connections": {
@@ -461,14 +1022,14 @@
       "main": [
         [
           {
-            "node": "AI Sentiment Scoring",
+            "node": "AI Sentiment Scoring (OpenAI)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "AI Sentiment Scoring": {
+    "AI Sentiment Scoring (OpenAI)": {
       "main": [
         [
           {
@@ -505,6 +1066,17 @@
       "main": [
         [
           {
+            "node": "Upsert Score to Sheet (Feedback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Score to Sheet (Feedback)": {
+      "main": [
+        [
+          {
             "node": "Manager Alert?",
             "type": "main",
             "index": 0
@@ -535,6 +1107,17 @@
         [
           {
             "node": "Send Manager Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Manager Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Log Alert to Sheet (Alerts)",
             "type": "main",
             "index": 0
           }

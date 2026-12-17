@@ -42,8 +42,12 @@ collects feedback, scores it, routes it, and drafts replies; humans review and s
 
 | File | What it is |
 |---|---|
-| `autopulse-1-feedback-request.json` | Workflow 1 — sends the feedback request email when a job completes, then marks the request sent |
-| `autopulse-2-ai-scoring-alerts.json` | Workflow 2 — scores incoming feedback with an LLM, posts the score to the app, sends manager alerts / review nudges |
+| `autopulse-1-feedback-request.json` | Workflow 1 — sends the feedback request email when a job completes, marks the request sent, and logs it to the Google Sheet |
+| `autopulse-2-ai-scoring-alerts.json` | Workflow 2 — scores incoming feedback with the **native OpenAI node**, posts the score to the app, upserts the result into the Google Sheet, sends manager alerts / review nudges (and logs alerts to the sheet) |
+| **Google Sheet** — [AutoPulse – Reputation & Feedback Intelligence Engine](https://docs.google.com/spreadsheets/d/1Sb7aFm3TlmWrtqGn8DcFXnAoDXv9vnzkdpwBngSqDIM/edit) | The shared data layer the workflows read & write (see [Google Sheet](#google-sheet--tabs) below) |
+
+All AI and Sheets work uses n8n's **built-in nodes** — `openAi` (Message a Model)
+and `googleSheets` (Append / Append-or-Update) — no HTTP workarounds.
 
 ## Setup (30 minutes)
 
@@ -57,8 +61,9 @@ expected — see below).
 
 | Credential (n8n type) | Used by | Values |
 |---|---|---|
-| **SMTP** (`Send Email` nodes) | all 3 email nodes | Your SMTP host/port/user/password. Works with Gmail (App Password), Brevo, Mailgun, Resend, Amazon SES — anything that speaks SMTP |
-| **Header Auth** (`AI Sentiment Scoring`) | Workflow 2 | Header name `Authorization`, value `Bearer sk-...` (OpenAI) — or `Bearer gsk_...` (Groq) etc. |
+| **SMTP** (`Send Email` nodes) | all 4 email nodes | Your SMTP host/port/user/password. Works with Gmail (App Password), Brevo, Mailgun, Resend, Amazon SES — anything that speaks SMTP |
+| **OpenAI API** (`AI Sentiment Scoring (OpenAI)`) | Workflow 2 | Your `sk-...` API key. The node's model is `gpt-4o-mini` (change it in the node if you prefer another model your key can access) |
+| **Google Sheets OAuth2 API** (3 `…to Sheet` nodes) | both workflows | Sign in with the Google account that owns/edits the spreadsheet above |
 
 ### 3. Config nodes
 
@@ -70,8 +75,12 @@ Each workflow has a **Config** node right after the triggers. Edit once:
 | `senderName` / `senderEmail` | AutoPulse Care Team / care@autopulse.ng | Your from: address (must be allowed by your SMTP provider) |
 | `managerEmail` (WF2) | manager@autopulse.ng | Who gets the alerts |
 | `reviewerEmail` (WF2) | reviews@autopulse.ng | Who reviews low-confidence items |
-| `aiUrl` / `aiModel` (WF2) | `https://api.openai.com/v1/chat/completions` / `gpt-4o-mini` | Keep, or point at Groq/OpenRouter/etc. (any OpenAI-compatible `/chat/completions`) |
 | `webhookSecret` (WF2) | *(blank)* | Must match `N8N_WEBHOOK_SECRET` on the website (recommended) |
+
+The AI model lives on the **AI Sentiment Scoring (OpenAI)** node itself
+(default `gpt-4o-mini`), and the spreadsheet is fixed on the three
+**…to Sheet** nodes (default: the shared AutoPulse sheet linked above) — change
+the Document ID there if you use your own copy.
 
 ### 4. Website `.env`
 
@@ -128,13 +137,32 @@ AI → webhook), the manager alert email, and the dashboard queues/alerts.
 | n8n → app (AI score) | `POST /api/webhooks/n8n/score` | `{ feedbackId, sentimentScore, severity, confidence, reason, draftReply, aiNotes }`, header `x-webhook-secret` |
 | n8n → app (poll) | `GET /api/jobs?jobStatus=completed&requestStatus=pending` · `GET /api/feedback?route=waiting_for_score` | header `x-demo-role: head_office` |
 
+## Google Sheet — Tabs
+
+The spreadsheet mirrors the website's data model, and the workflows keep two of
+the tabs live:
+
+| Tab | Rows | Written by | Purpose |
+|---|---|---|---|
+| **Branches** | 3 branches | — (seeded) | Ikeja / Lekki / Surulere + managers |
+| **Customers** | 30 customers | — (seeded) | incl. `phoneNormalized` used for the repeat-complaint check |
+| **Jobs** | 40 jobs | — (seeded/website) | full job lifecycle incl. `feedbackRequestStatus` + `feedbackToken` |
+| **Feedback** | 30 scored items | **WF2 · Upsert Score to Sheet** | AI scores (`sentimentScore`, `severity`, `confidence`), `route`, triggers, draft replies — upserted by `id`, so re-runs never duplicate |
+| **Alerts** | manager alerts | **WF2 · Log Alert to Sheet** | one row per manager-alert email sent (severity / botched / repeat) |
+| **Feedback Requests** | request log | **WF1 · Log Request to Sheet** | one row per feedback-request email (token + URL + timestamp) |
+
+Header rows are frozen and bold. The website remains the source of truth (its
+database); the sheet is the shareable operations log + the data source you can
+pivot for the capstone report.
+
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | `401` on Post Score to App | `webhookSecret` in Config ≠ `N8N_WEBHOOK_SECRET` on the website (or one side is blank) |
 | Emails not arriving | Check the Send Email node credentials + that `senderEmail` is allowed by your SMTP provider; look at the execution log |
-| AI node errors | Check the Header Auth credential (`Bearer ...`) and that `aiUrl` is reachable from your n8n instance |
+| AI node errors | Open the **AI Sentiment Scoring (OpenAI)** node and re-select the **OpenAI API** credential; confirm your key can use `gpt-4o-mini` |
+| Sheet nodes fail | Re-select the **Google Sheets OAuth2** credential on the `…to Sheet` nodes, and confirm your account can edit the spreadsheet |
 | Webhooks fire but poll misses | Normal — poll is a safety net every 3 min; nothing to fix |
 | Customer has no email | The job stays `pending` on the dashboard — share the link manually (the dashboard shows the copy button) |
 | Repeat complaint not escalating | The repeat check matches customers by **phone number** — use the same phone for the second job |

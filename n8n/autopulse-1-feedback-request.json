@@ -235,6 +235,138 @@
       ]
     },
     {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Sb7aFm3TlmWrtqGn8DcFXnAoDXv9vnzkdpwBngSqDIM",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Feedback Requests",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "feedbackToken": "={{ $('Compose Request Email').item.json.feedbackToken }}",
+            "jobId": "={{ $('Compose Request Email').item.json.jobId }}",
+            "customerName": "={{ $('Compose Request Email').item.json.customerName }}",
+            "customerEmail": "={{ $('Compose Request Email').item.json.customerEmail }}",
+            "customerPhone": "={{ $('Compose Request Email').item.json.customerPhone }}",
+            "branchName": "={{ $('Compose Request Email').item.json.branchName }}",
+            "feedbackRequestStatus": "sent",
+            "feedbackRequestSentAt": "={{ $now.setZone('Africa/Lagos').toFormat('yyyy-LL-dd HH:mm') }}",
+            "hasSubmittedFeedback": "FALSE",
+            "feedbackUrl": "={{ $('Compose Request Email').item.json.feedbackLink }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "feedbackToken",
+              "displayName": "feedbackToken",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jobId",
+              "displayName": "jobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerName",
+              "displayName": "customerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerEmail",
+              "displayName": "customerEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customerPhone",
+              "displayName": "customerPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "branchName",
+              "displayName": "branchName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "feedbackRequestStatus",
+              "displayName": "feedbackRequestStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "feedbackRequestSentAt",
+              "displayName": "feedbackRequestSentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "hasSubmittedFeedback",
+              "displayName": "hasSubmittedFeedback",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "feedbackUrl",
+              "displayName": "feedbackUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w1n12",
+      "name": "Log Request to Sheet (Feedback Requests)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        -140
+      ]
+    },
+    {
       "parameters": {},
       "id": "w1n11",
       "name": "No Email On File (skip – share manually)",
@@ -347,6 +479,17 @@
         [
           {
             "node": "Mark Request Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Request Sent": {
+      "main": [
+        [
+          {
+            "node": "Log Request to Sheet (Feedback Requests)",
             "type": "main",
             "index": 0
           }
