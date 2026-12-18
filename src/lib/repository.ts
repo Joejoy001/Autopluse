@@ -480,7 +480,8 @@ export async function getPublicFeedbackJob(token: string): Promise<PublicFeedbac
  */
 export async function submitPublicFeedback(
   token: string,
-  message: string
+  message: string,
+  channel: "form" | "email" = "form"
 ): Promise<{ id: string; alreadySubmitted: boolean }> {
   await ensureSeeded();
   const [row] = await db
@@ -513,7 +514,7 @@ export async function submitPublicFeedback(
     jobId: row.job.id,
     branchId: row.job.branchId,
     customerId: row.job.customerId,
-    channel: "form",
+    channel,
     message: message.trim(),
     sentimentScore: null,
     severity: null,

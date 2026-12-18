@@ -1,0 +1,502 @@
+{
+  "name": "1 - Send Feedback Requests",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1 - Send Feedback Requests\nINSTANT: the website calls the webhook the moment a job is marked complete; the customer gets their feedback link immediately (name, branch, service and plate are in the email; the form itself is tied to that exact job via its token).\n\n'Catch Up Now (manual)' is a recovery button only — run it by hand if a webhook was ever lost (e.g. n8n was down). It finds completed jobs not yet emailed.\n\ntestMode TRUE sends every email to testEmail. Only jobs completed after Config > goLiveFrom (UTC) are handled. Website .env needs N8N_JOB_COMPLETED_WEBHOOK_URL pointing at this workflow's webhook URL.\n\nAfter import: set Settings > Error Workflow to '4 - Error Alerts'."
+      },
+      "id": "w1_note",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1240,
+        -460
+      ],
+      "width": 520,
+      "height": 300
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "autopulse-job-completed",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "w1_hook",
+      "name": "Job Completed Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1240,
+        -200
+      ],
+      "webhookId": "autopulse-job-completed"
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "w1_cfg",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1000,
+        -200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst job = j.job ?? {};\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  jobId: job.id ?? j.jobId ?? '',\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  completedAt: job.completedAt ?? j.completedAt ?? null,\n  feedbackToken: job.feedbackToken ?? j.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? '',\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  feedbackUrl: j.feedbackUrl ?? null,\n}};"
+      },
+      "id": "w1_norm",
+      "name": "Normalize Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.customerEmail }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "f2",
+              "leftValue": "={{ $json.completedAt }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              },
+              "rightValue": "={{ $('Get Config').first().json.goLiveFrom }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w1_filt",
+      "name": "Ready to Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -520,
+        -200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "w1_man",
+      "name": "Catch Up Now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1240,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "w1_cfg2",
+      "name": "Get Config (catch-up)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -1000,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Get Config (catch-up)').first().json.siteUrl }}/api/jobs?jobStatus=completed&requestStatus=pending&limit=50",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "ngrok-skip-browser-warning",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "w1_poll",
+      "name": "Get Pending Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -760,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-abc000000006",
+              "leftValue": "={{ $json.customerEmail }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "00000000-0000-0000-0000-abc000000007",
+              "leftValue": "={{ $json.hasSubmittedFeedback }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "00000000-0000-0000-0000-abc000000008",
+              "leftValue": "={{ $json.completedAt }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              },
+              "rightValue": "={{ $('Get Config (catch-up)').first().json.goLiveFrom }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w1_pollfilt",
+      "name": "Ready to Email",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -520,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const j = $json;\nconst cfg = $('Get Config (catch-up)').first().json;\nconst name = j.customerName ?? 'Customer';\nconst base = String(cfg.siteUrl ?? '').replace(/\\/+$/, '');\nreturn { json: {\n  jobId: j.id ?? j.jobId ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  completedAt: j.completedAt ?? null,\n  feedbackToken: j.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? '',\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  feedbackUrl: j.feedbackToken ? base + '/feedback/' + j.feedbackToken : null,\n}};"
+      },
+      "id": "w1_norm2",
+      "name": "Normalize Polled Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: { ...$json } };"
+      },
+      "id": "w1_ready",
+      "name": "Ready to Send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        -30
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? $('Get Config').first().json.testEmail : $json.customerEmail }}",
+        "subject": "=How was your visit to {{ $json.branchName }}? [ref:{{ $json.feedbackToken }}]",
+        "emailType": "html",
+        "message": "=<p>Hello {{ $json.customerFirstName }},</p><p>Thank you for choosing {{ $json.branchName }} for your {{ $json.serviceDone }} ({{ $json.plateNumber }}).</p><p>We would love to hear how your visit went. It takes one minute:</p><p><a href=\\\"{{ $('Get Config').first().json.siteUrl }}/feedback/{{ $json.feedbackToken }}\\\">Tell us about your visit</a></p><p>You can also simply reply to this email with your thoughts.</p><p>Thank you,<br>The team at {{ $json.branchName }}</p>{{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? '<p><i>[TEST MODE: this email was meant for ' + $json.customerEmail + ']</i></p>' : '' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "w1_send",
+      "name": "Send Request Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        200,
+        -30
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $('Get Config').first().json.siteUrl }}/api/jobs/{{ $('Ready to Send').item.json.jobId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "ngrok-skip-browser-warning",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"feedbackRequestStatus\": \"sent\"}"
+      },
+      "id": "w1_patch",
+      "name": "Mark Request Sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        -30
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Requests Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "sent_at": "={{ $now.toISO() }}",
+            "job_id": "={{ $('Ready to Send').item.json.jobId }}",
+            "branch": "={{ $('Ready to Send').item.json.branchName }}",
+            "customer": "={{ $('Ready to Send').item.json.customerName }}",
+            "plate": "={{ $('Ready to Send').item.json.plateNumber }}",
+            "service": "={{ $('Ready to Send').item.json.serviceDone }}",
+            "emailed_to": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? $('Get Config').first().json.testEmail : $('Ready to Send').item.json.customerEmail }}",
+            "test_mode": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "w1_log",
+      "name": "Log Request",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        -30
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Job Completed Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Job": {
+      "main": [
+        [
+          {
+            "node": "Ready to Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to Send?": {
+      "main": [
+        [
+          {
+            "node": "Ready to Send",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Catch Up Now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Get Config (catch-up)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config (catch-up)": {
+      "main": [
+        [
+          {
+            "node": "Get Pending Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pending Jobs": {
+      "main": [
+        [
+          {
+            "node": "Ready to Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to Email": {
+      "main": [
+        [
+          {
+            "node": "Normalize Polled Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Polled Job": {
+      "main": [
+        [
+          {
+            "node": "Ready to Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to Send": {
+      "main": [
+        [
+          {
+            "node": "Send Request Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Request Email": {
+      "main": [
+        [
+          {
+            "node": "Mark Request Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Request Sent": {
+      "main": [
+        [
+          {
+            "node": "Log Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "autopulse-4-error-alerts"
+  },
+  "pinData": {},
+  "id": "autopulse-1-send-feedback-requests"
+}

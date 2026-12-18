@@ -1,0 +1,155 @@
+{
+  "name": "Error Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 4 - Error Alerts\nCatch-all for workflows 1-3. After importing, open each of those workflows > Settings > Error Workflow and choose this one.\nIt emails Config > alertEmail and writes a row to the Errors Log tab.\n(The fixed workflow id 'autopulse-4-error-alerts' is wired into the other files; if your n8n assigned new ids on import, just re-pick this workflow in their Settings.)"
+      },
+      "id": "w4_note",
+      "name": "Note 75",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -160
+      ],
+      "width": 420,
+      "height": 220
+    },
+    {
+      "parameters": {},
+      "id": "00000000-0000-0000-0000-abc00000004d",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alertEmail || $json.fallbackEmail }}",
+        "subject": "=n8n failure: {{ $('Error Trigger').item.json.workflow.name }}",
+        "emailType": "text",
+        "message": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nFailed node: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ $('Error Trigger').item.json.execution.error.message }}\nExecution: {{ $('Error Trigger').item.json.execution.url }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "00000000-0000-0000-0000-abc00000004e",
+      "name": "Email Me",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Errors Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "logged_at": "={{ $now.toISO() }}",
+            "workflow": "={{ $('Error Trigger').item.json.workflow.name }}",
+            "failed_node": "={{ $('Error Trigger').item.json.execution.lastNodeExecuted }}",
+            "error": "={{ $('Error Trigger').item.json.execution.error.message }}",
+            "execution_url": "={{ $('Error Trigger').item.json.execution.url }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc00000004f",
+      "name": "Log Error",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "w4_cfg",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -560,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Email Me",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "id": "autopulse-4-error-alerts"
+}

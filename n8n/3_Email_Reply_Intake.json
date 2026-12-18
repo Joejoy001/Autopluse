@@ -1,0 +1,289 @@
+{
+  "name": "3 - Email Reply Intake",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 3 - Email Reply Intake\nWhen a customer replies to the feedback email (the subject carries [ref:...]), this picks the reply up, strips the quoted text, and submits it to the website as that job's feedback. Workflow 2 then scores it.\n\nNote: the website records email replies with channel 'form'. If a job already has feedback, the extra reply is ignored (the log shows this).\nCredentials: Gmail (same mailbox that sends the requests) and Google Sheets.\n\nUpdate: replies are now saved on the website with channel 'email' (the website API was updated to accept it).\nAfter import: set Settings > Error Workflow to '4 - Error Alerts'.",
+        "width": 520,
+        "height": 260
+      },
+      "id": "00000000-0000-0000-0000-abc00000003f",
+      "name": "Note 62",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:ref -from:me",
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc000000040",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Config",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc000000041",
+      "name": "Get Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "00000000-0000-0000-0000-abc000000042",
+              "name": "token",
+              "value": "={{ ($('Gmail Trigger').item.json.subject || '').match(/\\[ref:([^\\]]+)\\]/)?.[1] || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-abc000000043",
+              "name": "replyText",
+              "value": "={{ (($('Gmail Trigger').item.json.text || $('Gmail Trigger').item.json.snippet || '').split(/\\r?\\n\\s*On [^\\n]{0,200}wrote:|\\r?\\n>|\\r?\\n\\s*From:\\s|\\r?\\n-{2,}\\s*Original Message/i)[0] || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "00000000-0000-0000-0000-abc000000044",
+              "name": "fromEmail",
+              "value": "={{ $('Gmail Trigger').item.json.from?.value?.[0]?.address || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc000000045",
+      "name": "Extract Reply",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "00000000-0000-0000-0000-abc000000046",
+              "leftValue": "={{ $json.token }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "00000000-0000-0000-0000-abc000000047",
+              "leftValue": "={{ $json.replyText }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc000000048",
+      "name": "Has Token and Text",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Get Config').first().json.siteUrl }}/api/public/feedback/{{ $json.token }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "ngrok-skip-browser-warning",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { message: $json.replyText, channel: 'email' } }}"
+      },
+      "id": "00000000-0000-0000-0000-abc000000049",
+      "name": "Submit Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Email Replies Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "received_at": "={{ $now.toISO() }}",
+            "from_email": "={{ $('Extract Reply').item.json.fromEmail }}",
+            "job_token": "={{ $('Extract Reply').item.json.token }}",
+            "result": "={{ $json.alreadySubmitted ? 'ignored: already answered' : ($json.id ? 'saved' : 'failed: ' + ($json.error || 'unknown')) }}",
+            "reply_text": "={{ $('Extract Reply').item.json.replyText }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-abc00000004a",
+      "name": "Log Reply",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Config": {
+      "main": [
+        [
+          {
+            "node": "Extract Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Reply": {
+      "main": [
+        [
+          {
+            "node": "Has Token and Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Token and Text": {
+      "main": [
+        [
+          {
+            "node": "Submit Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Reply": {
+      "main": [
+        [
+          {
+            "node": "Log Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "autopulse-4-error-alerts"
+  },
+  "pinData": {},
+  "id": "autopulse-3-email-reply-intake"
+}

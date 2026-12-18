@@ -10,6 +10,7 @@ const submitSchema = z.object({
     .trim()
     .min(3, "Please share a few words about your visit.")
     .max(4000, "Your feedback is too long (max 4,000 characters)."),
+  channel: z.enum(["form", "email"]).optional(),
 });
 
 export async function GET(
@@ -44,7 +45,11 @@ export async function POST(
       );
     }
 
-    const result = await submitPublicFeedback(token, parsed.data.message);
+    const result = await submitPublicFeedback(
+      token,
+      parsed.data.message,
+      parsed.data.channel ?? "form"
+    );
     return NextResponse.json(result, { status: result.alreadySubmitted ? 200 : 201 });
   } catch (err) {
     if (err instanceof Error && err.message === "NOT_FOUND") {

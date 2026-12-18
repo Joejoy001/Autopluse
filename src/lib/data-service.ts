@@ -209,13 +209,14 @@ export const reputationService = {
 
   async submitPublicFeedback(
     token: string,
-    message: string
+    message: string,
+    channel?: "form" | "email"
   ): Promise<{ id: string; alreadySubmitted: boolean }> {
     return request<{ id: string; alreadySubmitted: boolean }>(
       buildUrl(`/api/public/feedback/${encodeURIComponent(token)}`),
       {
         method: "POST",
-        body: { message },
+        body: channel ? { message, channel } : { message },
       }
     );
   },

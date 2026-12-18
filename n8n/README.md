@@ -1,168 +1,71 @@
-# AutoPulse — n8n Backend
+# AutoPulse n8n Workflows — Team's 4-Workflow Setup (adjusted)
 
-The automation layer behind the **Reputation & Feedback Intelligence Engine**. The
-website stores and routes everything; n8n does the talking (email) and the thinking
-(AI scoring). Nothing is ever sent to a customer automatically — the automation
-collects feedback, scores it, routes it, and drafts replies; humans review and send.
+The four workflows in this folder are the team's own builds, adjusted per group review.
+They drive the full loop: feedback requests → AI scoring & routing → email-reply intake →
+error alerts. The website is **AutoPulse** (this repo) and the backend sheet is
+**Feedback_Engine_Sheet** (https://docs.google.com/spreadsheets/d/1c4VnhXhk3LWlP6aIF3rvIo0IGeDd1bgSTiJ-sHJ5058).
 
-## The full loop
+## The 4 workflows
 
-```
- ┌──────────────┐  job marked complete   ┌─────────────────────────────┐
- │  Website     │ ──── webhook ─────────▶ │ n8n Workflow 1              │
- │  (Next.js)   │                        │ Feedback Request Email      │
- └──────┬───────┘                        │  → emails customer a link   │
-        │                                │  → PATCH feedbackRequest-   │
-        │                                │    Status='sent'            │
-        │ customer submits               └─────────────────────────────┘
-        │ via /feedback/{token}
-        │ ──── webhook ─────────────────▶ ┌─────────────────────────────┐
-        │                                │ n8n Workflow 2              │
-        │                                │ AI Scoring & Alerts         │
-        │◀─── POST /api/webhooks/ ───────│  → LLM scores sentiment,    │
-        │        n8n/score               │    severity, confidence     │
-        │  (app routes + creates alerts) │  → posts score to app       │
-        │                                │  → manager alert email      │
-        └───────────────────────────────▶│    (repeat / high severity) │
-              everything visible on      │  → review nudge email       │
-              the management dashboard   │    (low confidence)         │
-                                         └─────────────────────────────┘
-```
+1. **1_Send_Feedback_Requests.json** — triggers instantly when the website marks a job
+   complete (webhook `autopulse-job-completed`), emails the customer a feedback link, and
+   logs to Requests Log. The manual **"Catch Up Now (manual)"** button re-scans for any
+   missed job (recovery only). Both paths share the same filtering: real email, completed
+   job, and completed after `goLiveFrom` (Config) so demo/old jobs are never emailed.
+2. **2_Score_and_Route_Feedback.json** — every minute: picks up new feedback, AI
+   (Claude Haiku) scores sentiment/severity/confidence and drafts replies, posts scores to
+   the website (private drafts for negative, auto-post for positive), then routes:
+   manager alerts → Managers lookup → email + Alerts Log; **"Needs Review?"** emails a
+   nudge for low-confidence cases instead of leaving them stuck.
+3. **3_Email_Reply_Intake.json** — watches the customer-service inbox for replies to
+   feedback emails and records them back to the website as feedback replies
+   (channel `email`), logging to Email Replies Log.
+4. **4_Error_Alerts.json** — if any of workflows 1–3 fail, emails a detailed alert to
+   `alertEmail` (Config) and logs to Errors Log.
 
-**Routing is done by the app** (`resolveRouteFromAiScore`), never by keywords:
+## Import & connect (once)
 
-| Condition | Route | What n8n does after posting the score |
-|---|---|---|
-| confidence < 65 | `needs_human_review` | emails the reviewer a nudge |
-| severity ≥ 4, or reason = `botched_job`, or negative **with prior negatives** | `manager_alert` | emails the manager **immediately** |
-| negative, first time, lower severity | `private_queue` | nothing (draft reply waits in the queue) |
-| positive | `ready_to_post` | nothing (human copies it out later) |
+1. n8n → Workflows → **Import from File** → import all 4 JSONs.
+2. Add credentials and attach them:
+   - **Gmail** (the customer-service inbox) on every Gmail node in all 4 workflows.
+   - **Anthropic API** ×3 on the LangChain nodes of workflow 2 (Scoring Chain LLM,
+     Draft Reply Chain LLM, Auto-Fix Expression Model).
+   - **Google Sheets** on every Google Sheets node (the Feedback_Engine_Sheet doc).
+   - **Header Auth** on the "Score Feedback" HTTP node in workflow 2 — header name
+     `x-webhook-secret`, value `dev-webhook-secret-change-me`.
+3. Open workflows 1–3 → Settings → **Error Workflow: 4 Error Alerts** (save once after
+   import; n8n sometimes re-assigns ids on import).
+4. Workflow 1 → open "Receive Job Completed Webhook" → copy the production webhook URL
+   and put it in the website env as `N8N_JOB_COMPLETED_WEBHOOK_URL` (required — without
+   it, mark-complete cannot fire the email; the Catch Up button is the backup).
+5. Keep **workflow 2 active** — it polls every minute (self-contained, no website cron
+   needed).
 
-## Files
+## Config tab (Feedback_Engine_Sheet)
 
-| File | What it is |
-|---|---|
-| `autopulse-1-feedback-request.json` | Workflow 1 — sends the feedback request email when a job completes, marks the request sent, and logs it to the Google Sheet |
-| `autopulse-2-ai-scoring-alerts.json` | Workflow 2 — scores incoming feedback with the **native OpenAI node**, posts the score to the app, upserts the result into the Google Sheet, sends manager alerts / review nudges (and logs alerts to the sheet) |
-| **Google Sheet** — [AutoPulse – Reputation & Feedback Intelligence Engine](https://docs.google.com/spreadsheets/d/1Sb7aFm3TlmWrtqGn8DcFXnAoDXv9vnzkdpwBngSqDIM/edit) | The shared data layer the workflows read & write (see [Google Sheet](#google-sheet--tabs) below) |
+| key | value | purpose |
+| --- | --- | --- |
+| siteUrl | the deployed website URL | links in emails |
+| testEmail | your inbox | where test emails go |
+| testMode | TRUE / FALSE | TRUE = every email goes to testEmail (safe demo) |
+| fallbackEmail | backup address | review nudges + alert fallback |
+| goLiveFrom | UTC timestamp | only jobs completed after this are emailed |
+| alertEmail | owner inbox | workflow 4 failure alerts |
 
-All AI and Sheets work uses n8n's **built-in nodes** — `openAi` (Message a Model)
-and `googleSheets` (Append / Append-or-Update) — no HTTP workarounds.
+## Demo support
 
-## Setup (30 minutes)
+- **Demo Script** tab has the sample customer messages, expected routes, and account
+  credentials for the live demo; **run_test_jobs.py** (repo root) recreates the full
+  positive / first-time-negative / repeat-negative job paths on the website before demos.
+- Test all four workflows end-to-end with `test_loop.py` (repo root) before presenting.
 
-### 1. Import
+## What the group review changed (in these files)
 
-n8n → **Workflows → Import from File** → pick each JSON. Open each workflow and
-set every node's credentials (n8n strips credentials from exports, so this is
-expected — see below).
+- Workflow 1 trigger: scheduled poll → website webhook (instant emails) + manual catch-up
+  button; token carried on the job (no per-request API call).
+- Workflow 2: "Needs Review?" emails a nudge for low-confidence feedback.
+- Workflow 3: email replies are recorded on the website with channel `email`.
+- Workflow 4: alert recipient moved to `alertEmail` in Config (no hard-coded address).
+- All workflows: wired to the Error Alerts workflow; names/ids aligned to this folder.
 
-### 2. Credentials
-
-| Credential (n8n type) | Used by | Values |
-|---|---|---|
-| **SMTP** (`Send Email` nodes) | all 4 email nodes | Your SMTP host/port/user/password. Works with Gmail (App Password), Brevo, Mailgun, Resend, Amazon SES — anything that speaks SMTP |
-| **OpenAI API** (`AI Sentiment Scoring (OpenAI)`) | Workflow 2 | Your `sk-...` API key. The node's model is `gpt-4o-mini` (change it in the node if you prefer another model your key can access) |
-| **Google Sheets OAuth2 API** (3 `…to Sheet` nodes) | both workflows | Sign in with the Google account that owns/edits the spreadsheet above |
-
-### 3. Config nodes
-
-Each workflow has a **Config** node right after the triggers. Edit once:
-
-| Field | Default | Set to |
-|---|---|---|
-| `appBaseUrl` | `http://localhost:3000` | Your website URL (also update the literal URL inside **Fetch Pending Jobs** / **Fetch Unscored Feedback** — or just Find & Replace `http://localhost:3000`) |
-| `senderName` / `senderEmail` | AutoPulse Care Team / care@autopulse.ng | Your from: address (must be allowed by your SMTP provider) |
-| `managerEmail` (WF2) | manager@autopulse.ng | Who gets the alerts |
-| `reviewerEmail` (WF2) | reviews@autopulse.ng | Who reviews low-confidence items |
-| `webhookSecret` (WF2) | *(blank)* | Must match `N8N_WEBHOOK_SECRET` on the website (recommended) |
-
-The AI model lives on the **AI Sentiment Scoring (OpenAI)** node itself
-(default `gpt-4o-mini`), and the spreadsheet is fixed on the three
-**…to Sheet** nodes (default: the shared AutoPulse sheet linked above) — change
-the Document ID there if you use your own copy.
-
-### 4. Website `.env`
-
-```env
-PUBLIC_BASE_URL=https://your-website-url        # used in email links
-N8N_WEBHOOK_SECRET=same-as-Config-webhookSecret # optional but recommended
-N8N_JOB_COMPLETED_WEBHOOK_URL=https://YOUR-N8N/webhook/autopulse-job-completed
-N8N_FEEDBACK_WEBHOOK_URL=https://YOUR-N8N/webhook/autopulse-feedback-received
-```
-
-Restart the website after changing `.env`. With these unset, the website behaves
-exactly as before and the workflows' **poll fallbacks** (every 3 minutes) still
-pick work up — the webhooks just make it instant.
-
-> **n8n Cloud:** use the production webhook URLs shown in each Webhook node.
-> **Self-hosted:** `http://localhost:5678/webhook/...` locally, or your public
-> n8n URL. The app must be able to reach n8n (and vice-versa) over HTTP.
-
-### 5. Activate
-
-Toggle both workflows **Active**. Done — the loop is live.
-
-## Smoke test (5 minutes)
-
-1. Complete a job on the dashboard (Jobs → Complete Job) with a real email you control.
-   → Within seconds: customer email arrives with the feedback link; job shows **Request sent**.
-2. Open the link, submit: *"Great job, the car drives perfectly now!"*
-   → Workflow 2 scores it → route `ready_to_post` on the dashboard. No email (as designed).
-3. Complete another job, submit: *"You ruined my brake pads and wasted my whole day."*
-   → Route `manager_alert` → manager email lands with the complaint + AI-drafted reply.
-4. Submit for the **same customer** again (any mild complaint): *"Bit slow today."*
-   → `manager_alert` with **Repeat complaint** trigger — escalated despite being mild.
-5. Submit gibberish: *"asdf qwerty ????"*
-   → `needs_human_review` → reviewer nudge email.
-
-## The three demo cases (for the capstone video)
-
-| Case | How to trigger | Expected behaviour |
-|---|---|---|
-| ✅ Positive | Submit a glowing message | `ready_to_post`, sits in the queue for a human to publish later |
-| ⚠️ First-time negative | New customer, mild/complaining message | `private_queue` + AI draft reply waiting for review |
-| 🔁 Repeat negative | Same customer (same phone), second complaint | `manager_alert` with `repeat_complaint` trigger + immediate manager email |
-
-Screenshots for submission: each workflow's canvas (showing trigger → email →
-AI → webhook), the manager alert email, and the dashboard queues/alerts.
-
-## How the pieces talk (API contract)
-
-| Direction | Endpoint | Payload |
-|---|---|---|
-| app → n8n (job done) | `N8N_JOB_COMPLETED_WEBHOOK_URL` | `{ event, job{id,plateNumber,serviceDone,feedbackToken}, customer{...}, branch{...}, feedbackUrl }` |
-| app → n8n (feedback) | `N8N_FEEDBACK_WEBHOOK_URL` | `{ event, feedback{id,message}, job{...}, customer{...}, branch{...}, feedbackUrl }` |
-| n8n → app (send request) | `PATCH /api/jobs/{id}` | `{ "feedbackRequestStatus": "sent" }`, header `x-demo-role: head_office` |
-| n8n → app (AI score) | `POST /api/webhooks/n8n/score` | `{ feedbackId, sentimentScore, severity, confidence, reason, draftReply, aiNotes }`, header `x-webhook-secret` |
-| n8n → app (poll) | `GET /api/jobs?jobStatus=completed&requestStatus=pending` · `GET /api/feedback?route=waiting_for_score` | header `x-demo-role: head_office` |
-
-## Google Sheet — Tabs
-
-The spreadsheet mirrors the website's data model, and the workflows keep two of
-the tabs live:
-
-| Tab | Rows | Written by | Purpose |
-|---|---|---|---|
-| **Branches** | 3 branches | — (seeded) | Ikeja / Lekki / Surulere + managers |
-| **Customers** | 30 customers | — (seeded) | incl. `phoneNormalized` used for the repeat-complaint check |
-| **Jobs** | 40 jobs | — (seeded/website) | full job lifecycle incl. `feedbackRequestStatus` + `feedbackToken` |
-| **Feedback** | 30 scored items | **WF2 · Upsert Score to Sheet** | AI scores (`sentimentScore`, `severity`, `confidence`), `route`, triggers, draft replies — upserted by `id`, so re-runs never duplicate |
-| **Alerts** | manager alerts | **WF2 · Log Alert to Sheet** | one row per manager-alert email sent (severity / botched / repeat) |
-| **Feedback Requests** | request log | **WF1 · Log Request to Sheet** | one row per feedback-request email (token + URL + timestamp) |
-
-Header rows are frozen and bold. The website remains the source of truth (its
-database); the sheet is the shareable operations log + the data source you can
-pivot for the capstone report.
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| `401` on Post Score to App | `webhookSecret` in Config ≠ `N8N_WEBHOOK_SECRET` on the website (or one side is blank) |
-| Emails not arriving | Check the Send Email node credentials + that `senderEmail` is allowed by your SMTP provider; look at the execution log |
-| AI node errors | Open the **AI Sentiment Scoring (OpenAI)** node and re-select the **OpenAI API** credential; confirm your key can use `gpt-4o-mini` |
-| Sheet nodes fail | Re-select the **Google Sheets OAuth2** credential on the `…to Sheet` nodes, and confirm your account can edit the spreadsheet |
-| Webhooks fire but poll misses | Normal — poll is a safety net every 3 min; nothing to fix |
-| Customer has no email | The job stays `pending` on the dashboard — share the link manually (the dashboard shows the copy button) |
-| Repeat complaint not escalating | The repeat check matches customers by **phone number** — use the same phone for the second job |
+*(The earlier standalone autopulse-1/2 builds are parked in `archive/`.)*
