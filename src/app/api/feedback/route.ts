@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { forbidFrontDesk, resolveScope } from "@/lib/access";
+import { forbidFrontDesk, hasWebhookSecret, machineScope, resolveScope } from "@/lib/access";
 import { listFeedback } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
-    const scope = resolveScope(req, url.searchParams.get("branchId"));
+    let scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope && hasWebhookSecret(req)) {
+      scope = machineScope();
+    }
     if (!scope) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { hasWebhookSecret, resolveScope, type ResolvedScope } from "@/lib/access";
+import { hasWebhookSecret, machineScope, resolveScope } from "@/lib/access";
 import { updateJob } from "@/lib/repository";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -47,19 +47,7 @@ export async function PATCH(
         parsed.data.plateNumber === undefined &&
         parsed.data.serviceDone === undefined;
       if (onlyMarkSent && hasWebhookSecret(req)) {
-        scope = {
-          role: "head_office",
-          branchId: null,
-          assignedBranchId: null,
-          user: {
-            userId: "system",
-            name: "Automation",
-            email: "automation@autopulse.local",
-            role: "head_office",
-            branchId: null,
-            exp: Date.now() + 60_000,
-          },
-        } satisfies ResolvedScope;
+        scope = machineScope();
       } else {
         return NextResponse.json({ error: "Authentication required." }, { status: 401 });
       }

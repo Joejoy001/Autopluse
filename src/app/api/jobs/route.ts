@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveScope } from "@/lib/access";
+import { hasWebhookSecret, machineScope, resolveScope } from "@/lib/access";
 import { createJob, listRecentJobs } from "@/lib/repository";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -27,7 +27,10 @@ const createJobSchema = z.object({
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
-    const scope = resolveScope(req, url.searchParams.get("branchId"));
+    let scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope && hasWebhookSecret(req)) {
+      scope = machineScope();
+    }
     if (!scope) {
       return NextResponse.json({ error: "Authentication required." }, { status: 401 });
     }

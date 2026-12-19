@@ -88,3 +88,20 @@ export function hasWebhookSecret(req: Request): boolean {
   const got = req.headers.get("x-webhook-secret");
   return Boolean(got) && got === expected;
 }
+
+/** Synthetic scope for trusted machine callers (automation polling/pushing). */
+export function machineScope(): ResolvedScope {
+  return {
+    role: "head_office",
+    branchId: null,
+    assignedBranchId: null,
+    user: {
+      userId: "system",
+      name: "Automation",
+      email: "automation@autopulse.local",
+      role: "head_office",
+      branchId: null,
+      exp: Date.now() + 60_000,
+    },
+  };
+}
