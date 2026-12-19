@@ -6,7 +6,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   try {
-    const scope = resolveScope(req);
+    const url = new URL(req.url);
+    const scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const counts = await getNavCounts(scope);
     return NextResponse.json(counts);
   } catch (err) {

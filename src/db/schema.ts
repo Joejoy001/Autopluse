@@ -15,6 +15,22 @@ import {
  *   Branches, Customers, Jobs, Feedback, Alerts
  */
 
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull().default("front_desk"),
+    branchId: text("branch_id").references(() => branches.id, {
+      onDelete: "set null",
+    }),
+    disabled: boolean("disabled").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  }
+);
+
 export const branches = pgTable(
   "branches",
   {

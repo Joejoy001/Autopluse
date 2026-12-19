@@ -29,6 +29,9 @@ export async function GET(
 ) {
   try {
     const scope = resolveScope(req);
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const denied = forbidFrontDesk(scope);
     if (denied) return denied;
 
@@ -53,6 +56,9 @@ export async function PATCH(
 ) {
   try {
     const scope = resolveScope(req);
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const denied = forbidFrontDesk(scope);
     if (denied) return denied;
 

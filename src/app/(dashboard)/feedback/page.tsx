@@ -75,7 +75,6 @@ function AllFeedbackContent() {
   const [daysFilter, setDaysFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [demoOnly, setDemoOnly] = useState(searchParams.get("demo") === "true");
   const [sortBy, setSortBy] = useState("submittedAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
@@ -92,7 +91,6 @@ function AllFeedbackContent() {
         days: daysFilter !== "all" && daysFilter !== "custom" ? daysFilter : undefined,
         dateFrom: daysFilter === "custom" ? dateFrom || undefined : undefined,
         dateTo: daysFilter === "custom" ? dateTo || undefined : undefined,
-        demoOnly,
         sortBy,
         sortDir,
       });
@@ -110,7 +108,6 @@ function AllFeedbackContent() {
     dateFrom,
     dateTo,
     daysFilter,
-    demoOnly,
     isHeadOffice,
     reasonFilter,
     routeFilter,
@@ -151,7 +148,6 @@ function AllFeedbackContent() {
     routeFilter !== "all" ||
     reasonFilter !== "all" ||
     daysFilter !== "all" ||
-    demoOnly ||
     (isHeadOffice && session.branchId !== "all");
 
   const clearFilters = () => {
@@ -161,14 +157,13 @@ function AllFeedbackContent() {
     setDaysFilter("all");
     setDateFrom("");
     setDateTo("");
-    setDemoOnly(false);
     if (isHeadOffice) setBranchId("all");
   };
 
   return (
     <div className="space-y-4">
       {/* Search & Filter bar */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -177,28 +172,14 @@ function AllFeedbackContent() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search plate number, customer, phone, service, or message..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-400 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-blue-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-400 focus:bg-white dark:border-zinc-700 dark:bg-black dark:text-white dark:focus:border-blue-500"
             />
           </div>
 
           <button
             type="button"
-            onClick={() => setDemoOnly((v) => !v)}
-            className={cn(
-              "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition",
-              demoOnly
-                ? "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
-            )}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            Demo Cases
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowFiltersMobile((v) => !v)}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 md:hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-200"
           >
             <Filter className="h-3.5 w-3.5" />
             Filters
@@ -219,7 +200,7 @@ function AllFeedbackContent() {
         {/* Dropdown filters */}
         <div
           className={cn(
-            "mt-3 grid gap-2.5 border-t border-slate-100 pt-3 sm:grid-cols-2 md:grid md:grid-cols-4 dark:border-slate-800",
+            "mt-3 grid gap-2.5 border-t border-slate-100 pt-3 sm:grid-cols-2 md:grid md:grid-cols-4 dark:border-zinc-800",
             showFiltersMobile ? "grid" : "hidden"
           )}
         >
@@ -230,7 +211,7 @@ function AllFeedbackContent() {
             <select
               value={daysFilter}
               onChange={(e) => setDaysFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-zinc-700 dark:bg-black dark:text-slate-100"
             >
               <option value="all">All time</option>
               <option value="7">Last 7 days</option>
@@ -248,7 +229,7 @@ function AllFeedbackContent() {
               value={session.branchId}
               disabled={!isHeadOffice}
               onChange={(e) => setBranchId(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:disabled:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 disabled:bg-slate-50 disabled:text-slate-500 dark:border-zinc-700 dark:bg-black dark:text-slate-100 dark:disabled:bg-slate-800"
             >
               {isHeadOffice && <option value="all">All Branches</option>}
               {branches.map((b) => (
@@ -266,7 +247,7 @@ function AllFeedbackContent() {
             <select
               value={routeFilter}
               onChange={(e) => setRouteFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-zinc-700 dark:bg-black dark:text-slate-100"
             >
               <option value="all">All Routes</option>
               {ALL_ROUTES.map((r) => (
@@ -284,7 +265,7 @@ function AllFeedbackContent() {
             <select
               value={reasonFilter}
               onChange={(e) => setReasonFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 outline-none focus:border-slate-400 dark:border-zinc-700 dark:bg-black dark:text-slate-100"
             >
               <option value="all">All Reasons</option>
               {ALL_REASONS.map((r) => (
@@ -304,7 +285,7 @@ function AllFeedbackContent() {
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-black"
               />
             </div>
             <div className="flex items-center gap-2 text-xs">
@@ -313,7 +294,7 @@ function AllFeedbackContent() {
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-950"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-black"
               />
             </div>
           </div>
@@ -335,7 +316,7 @@ function AllFeedbackContent() {
               setSortBy(col);
               setSortDir(dir === "asc" ? "asc" : "desc");
             }}
-            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-200"
           >
             <option value="submittedAt:desc">Newest first</option>
             <option value="submittedAt:asc">Oldest first</option>
@@ -352,7 +333,7 @@ function AllFeedbackContent() {
           {[1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
-              className="h-16 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              className="h-16 rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
             />
           ))}
         </div>
@@ -376,11 +357,11 @@ function AllFeedbackContent() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs md:block dark:border-slate-800 dark:bg-slate-900">
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs md:block dark:border-zinc-800 dark:bg-zinc-900">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+                  <tr className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-slate-400">
                     <th className="px-4 py-3">
                       <button
                         type="button"
@@ -538,7 +519,7 @@ function AllFeedbackContent() {
                     "block w-full rounded-2xl border p-4 text-left shadow-2xs transition",
                     isOpenAlert
                       ? "border-rose-200 border-l-4 border-l-rose-600 bg-rose-50/35 dark:border-rose-900 dark:border-l-rose-500 dark:bg-rose-950/20"
-                      : "border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900"
+                      : "border-slate-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-900"
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -588,10 +569,10 @@ function AllFeedbackContent() {
           onClick={() => setSelected(null)}
         >
           <div
-            className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl dark:bg-slate-900"
+            className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5 dark:border-zinc-800">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
@@ -640,13 +621,13 @@ function AllFeedbackContent() {
                 <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Customer Message
                 </div>
-                <blockquote className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-[14px] leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100">
+                <blockquote className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-[14px] leading-relaxed text-slate-800 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-slate-100">
                   “{selected.message}”
                 </blockquote>
               </div>
 
               {selected.route === "waiting_for_score" ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-slate-300">
                   <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                   <span>
                     <strong>Waiting for score.</strong> This form reply was stored without keyword
@@ -654,7 +635,7 @@ function AllFeedbackContent() {
                   </span>
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-zinc-800">
                   <div>
                     <div className="text-[11px] font-medium text-slate-500">Sentiment</div>
                     <div className="mt-1">
@@ -677,7 +658,7 @@ function AllFeedbackContent() {
               )}
 
               {selected.aiNotes && (
-                <div className="rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/50 dark:text-slate-300">
+                <div className="rounded-xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:bg-zinc-800/50 dark:text-slate-300">
                   <span className="font-semibold text-slate-800 dark:text-slate-100">
                     AI scoring note:{" "}
                   </span>
@@ -693,7 +674,7 @@ function AllFeedbackContent() {
                 </div>
               )}
 
-              <div className="space-y-2 rounded-xl border border-slate-200 p-4 text-xs dark:border-slate-800">
+              <div className="space-y-2 rounded-xl border border-slate-200 p-4 text-xs dark:border-zinc-800">
                 <div className="flex flex-wrap items-center gap-2 text-slate-700 dark:text-slate-200">
                   <PlateBadge plateNumber={selected.plateNumber} />
                   <span className="inline-flex items-center gap-1.5 font-medium">
@@ -719,7 +700,7 @@ function AllFeedbackContent() {
             </div>
 
             {selected.route !== "waiting_for_score" && (
-              <div className="border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+              <div className="border-t border-slate-100 px-6 py-4 dark:border-zinc-800">
                 <Link
                   href={getRouteHref(selected.route)}
                   onClick={() => setSelected(null)}

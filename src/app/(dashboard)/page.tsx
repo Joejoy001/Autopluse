@@ -91,13 +91,13 @@ export default function OverviewPage() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-32 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              className="h-32 rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
             />
           ))}
         </div>
         <div className="grid gap-6 lg:grid-cols-3">
-          <div className="h-80 rounded-2xl border border-slate-200 bg-white lg:col-span-2 dark:border-slate-800 dark:bg-slate-900" />
-          <div className="h-80 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+          <div className="h-80 rounded-2xl border border-slate-200 bg-white lg:col-span-2 dark:border-zinc-800 dark:bg-zinc-900" />
+          <div className="h-80 rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900" />
         </div>
       </div>
     );
@@ -140,7 +140,7 @@ export default function OverviewPage() {
           </p>
         </div>
 
-        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.days}
@@ -162,7 +162,7 @@ export default function OverviewPage() {
       {/* Primary KPI row */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* Total Feedback */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Feedback
@@ -179,7 +179,7 @@ export default function OverviewPage() {
                   "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
                   kpis.totalFeedbackDeltaPct >= 0
                     ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                    : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
                 )}
               >
                 {kpis.totalFeedbackDeltaPct >= 0 ? (
@@ -202,7 +202,7 @@ export default function OverviewPage() {
         </div>
 
         {/* Average Sentiment */}
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Average Sentiment
@@ -247,7 +247,7 @@ export default function OverviewPage() {
         {/* Ready to Post */}
         <Link
           href="/ready-to-post"
-          className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition hover:border-emerald-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-800"
+          className="group rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition hover:border-emerald-300 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -276,7 +276,7 @@ export default function OverviewPage() {
             "group rounded-2xl border p-5 shadow-2xs transition",
             hasOpenAlerts
               ? "border-rose-300 bg-rose-600 text-white shadow-sm shadow-rose-600/15 hover:bg-rose-700 dark:border-rose-500/80 dark:bg-rose-600 dark:hover:bg-rose-500"
-              : "border-emerald-200 bg-white text-slate-900 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-slate-900 dark:text-white"
+              : "border-emerald-200 bg-white text-slate-900 hover:border-emerald-300 dark:border-emerald-900/60 dark:bg-zinc-900 dark:text-white"
           )}
         >
           <div className="flex items-center justify-between">
@@ -325,7 +325,7 @@ export default function OverviewPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link
           href="/ready-to-post"
-          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-slate-700"
         >
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Ready to Post</div>
@@ -343,7 +343,7 @@ export default function OverviewPage() {
 
         <Link
           href="/private-queue"
-          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-slate-700"
         >
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Private Queue</div>
@@ -383,7 +383,7 @@ export default function OverviewPage() {
 
         <Link
           href="/review"
-          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
+          className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-4 py-3 transition hover:border-slate-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-slate-700"
         >
           <div className="min-w-0">
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -405,8 +405,8 @@ export default function OverviewPage() {
       </div>
 
       {/* Charts row: Sentiment over time + Complaint reasons */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="grid gap-6">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-4 flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -420,7 +420,7 @@ export default function OverviewPage() {
           <SentimentOverTimeChart data={data.sentimentOverTime} dark={dark} />
         </section>
 
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-4 flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -437,7 +437,7 @@ export default function OverviewPage() {
 
       {/* Branch comparison chart — HEAD OFFICE ONLY */}
       {isHeadOffice && data.branchComparison.length > 0 && (
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -447,12 +447,12 @@ export default function OverviewPage() {
                 Head Office view · Average sentiment & open alert volume across Lagos branches
               </p>
             </div>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-slate-300">
               Head Office Only
             </span>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-5">
+          <div className="grid gap-6">
             <div className="lg:col-span-3">
               <BranchComparisonChart data={data.branchComparison} dark={dark} />
             </div>
@@ -463,8 +463,8 @@ export default function OverviewPage() {
                   className={cn(
                     "flex items-center justify-between rounded-xl border px-4 py-3",
                     session.branchId === b.branchId
-                      ? "border-slate-400 bg-slate-50 dark:border-blue-500/60 dark:bg-slate-800/80"
-                      : "border-slate-200/80 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-800/30"
+                      ? "border-slate-400 bg-slate-50 dark:border-blue-500/60 dark:bg-zinc-800/80"
+                      : "border-slate-200/80 bg-slate-50/50 dark:border-zinc-800 dark:bg-zinc-800/30"
                   )}
                 >
                   <div>
@@ -490,10 +490,10 @@ export default function OverviewPage() {
         </section>
       )}
 
-      {/* Bottom row: Open Manager Alerts Spotlight + 3 Demo Cases */}
-      <div className="grid gap-6 lg:grid-cols-5">
+      {/* Open Manager Alerts Spotlight */}
+      <div className="grid gap-6">
         {/* Recent Open Alerts */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs lg:col-span-3 dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
@@ -559,67 +559,6 @@ export default function OverviewPage() {
           )}
         </section>
 
-        {/* Highlighted Demo Cases */}
-        <section className="rounded-2xl border border-indigo-200/70 bg-white p-5 shadow-2xs lg:col-span-2 dark:border-indigo-900/50 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Featured Demo Cases
-                </h2>
-              </div>
-            </div>
-            <Link
-              href="/feedback?demo=true"
-              className="text-xs font-medium text-indigo-700 hover:underline dark:text-indigo-400"
-            >
-              Filter table
-            </Link>
-          </div>
-
-          {data.demoCases.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Switch to All Branches to inspect all three demo cases side by side.
-            </p>
-          ) : (
-            <div className="space-y-2.5">
-              {data.demoCases.map((dc) => (
-                <Link
-                  key={dc.id}
-                  href={dc.href}
-                  className="block rounded-xl border border-slate-200/90 bg-slate-50/70 p-3.5 transition hover:border-indigo-300 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:border-indigo-700"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
-                      {dc.label}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                  </div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                    {dc.customerName}{" "}
-                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                      · {dc.branchName}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{dc.summary}</p>
-                  <div className="mt-2">
-                    <RouteBadge route={dc.route} />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {!isHeadOffice && (
-            <p className="mt-3 text-[11px] text-slate-500 dark:text-slate-400">
-              Showing demo cases for your branch. Use the sidebar switcher for Ikeja, Lekki, and
-              Surulere.
-            </p>
-          )}
-        </section>
       </div>
     </div>
   );

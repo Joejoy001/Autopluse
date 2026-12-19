@@ -810,8 +810,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean; counts?: Record
       draftReply:
         "Thank you so much, Chidinma! We're delighted our Lekki team kept everything transparent, comfortable, and right on schedule. Enjoy the icy-cold AC and safe drives around Lagos!",
       aiNotes: "Strong positive praise covering turnaround time, transparency, and service quality.",
-      isDemoCase: true,
-      demoLabel: "Demo Case 1: Happy Customer",
+      isDemoCase: false,
+      demoLabel: null,
       submittedAt: daysAgo(1, 15),
     },
 
@@ -835,8 +835,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean; counts?: Record
       draftReply:
         "Hi Tunde, thank you for choosing our Ikeja branch and for letting us know about the wait. We're glad the brakes feel solid, though keeping you waiting past the 2:00 PM estimate—especially after navigating Ikeja traffic—is not the standard we aim for. I've flagged this with our service advisor so we send proactive WhatsApp or phone updates whenever a bay runs behind. We'd love to offer a complimentary exterior wash on your next visit. — AutoPulse Ikeja",
       aiNotes: "First-time complaint from this phone number. Mild delay frustration; repair quality praised.",
-      isDemoCase: true,
-      demoLabel: "Demo Case 2: First-Time Mild Delay",
+      isDemoCase: false,
+      demoLabel: null,
       submittedAt: daysAgo(1, 19),
     },
 
@@ -882,8 +882,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean; counts?: Record
         "Dear Folake, this is Segun, Branch Manager at AutoPulse Surulere. Thank you for coming back to us—and I'm genuinely sorry we fell short on the interior finish, especially after the delay during your last visit. You shouldn't have to settle for 'almost done.' I'd like to personally arrange a complimentary 30-minute interior re-touch and vacuum at a time that suits you this week, at no cost. Please reply with a convenient slot or call me directly.",
       aiNotes:
         "Mildly worded (severity 2), automatically escalated to Manager Alert because +234 812 778 9034 left negative feedback on a previous visit.",
-      isDemoCase: true,
-      demoLabel: "Demo Case 3: Repeat Customer (Mild)",
+      isDemoCase: false,
+      demoLabel: null,
       submittedAt: daysAgo(0, 11),
     },
 

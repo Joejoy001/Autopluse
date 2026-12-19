@@ -145,7 +145,7 @@ export default function PrivateQueuePage() {
     <div className="space-y-5">
       {/* Safety notice + tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <button
             type="button"
             onClick={() => setTab("pending")}
@@ -162,7 +162,7 @@ export default function PrivateQueuePage() {
                 "rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
                 tab === "pending"
                   ? "bg-white/20 text-white"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
               )}
             >
               {pending.length}
@@ -184,7 +184,7 @@ export default function PrivateQueuePage() {
                 "rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
                 tab === "sent"
                   ? "bg-white/20 text-white"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
               )}
             >
               {sent.length}
@@ -192,7 +192,7 @@ export default function PrivateQueuePage() {
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-300">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           <span>Manual send only — this app never emails or messages customers on its own.</span>
         </div>
@@ -203,7 +203,7 @@ export default function PrivateQueuePage() {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-64 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              className="h-64 rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
             />
           ))}
         </div>
@@ -231,10 +231,10 @@ export default function PrivateQueuePage() {
               <article
                 key={item.id}
                 className={cn(
-                  "overflow-hidden rounded-2xl border bg-white shadow-2xs dark:bg-slate-900",
+                  "overflow-hidden rounded-2xl border bg-white shadow-2xs dark:bg-zinc-900",
                   item.isDemoCase
                     ? "border-indigo-200 ring-1 ring-indigo-100 dark:border-indigo-800/80 dark:ring-indigo-950/60"
-                    : "border-slate-200/90 dark:border-slate-800"
+                    : "border-slate-200/90 dark:border-zinc-800"
                 )}
               >
                 <div className="grid divide-y divide-slate-100 lg:grid-cols-2 lg:divide-x lg:divide-y-0 dark:divide-slate-800">
@@ -295,7 +295,7 @@ export default function PrivateQueuePage() {
                   </div>
 
                   {/* Right: Editable AI draft reply */}
-                  <div className="flex flex-col bg-slate-50/50 p-5 sm:p-6 dark:bg-slate-950/30">
+                  <div className="flex flex-col bg-slate-50/50 p-5 sm:p-6 dark:bg-black/30">
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                       <label
                         htmlFor={`draft-${item.id}`}
@@ -319,7 +319,7 @@ export default function PrivateQueuePage() {
                         setDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                       }
                       placeholder="Write or refine your empathetic response here..."
-                      className="min-h-[156px] flex-1 resize-y rounded-xl border border-slate-200 bg-white p-3.5 text-[13.5px] leading-relaxed text-slate-800 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-500 dark:focus:ring-blue-950"
+                      className="min-h-[156px] flex-1 resize-y rounded-xl border border-slate-200 bg-white p-3.5 text-[13.5px] leading-relaxed text-slate-800 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-100 dark:focus:border-blue-500 dark:focus:ring-blue-950"
                     />
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -328,7 +328,7 @@ export default function PrivateQueuePage() {
                           type="button"
                           disabled={savingId === item.id}
                           onClick={() => void handleSaveDraft(item)}
-                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
                         >
                           <Save className="h-3.5 w-3.5" />
                           {savingId === item.id ? "Saving..." : "Save draft"}
@@ -338,7 +338,7 @@ export default function PrivateQueuePage() {
                       <button
                         type="button"
                         onClick={() => void handleCopy(item)}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         {copiedId === item.id ? (
                           <>
@@ -368,7 +368,7 @@ export default function PrivateQueuePage() {
                           type="button"
                           disabled={busyId === item.id}
                           onClick={() => void handleMarkSent(item, false)}
-                          className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           Move to pending

@@ -14,7 +14,7 @@ import { reputationService } from "@/lib/data-service";
 import type { BranchDTO, NavCounts, SessionContext, UserRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const SESSION_STORAGE_KEY = "autopulse_demo_session_v1";
+const BRANCH_FILTER_KEY = "autopulse_branch_filter_v1";
 const THEME_STORAGE_KEY = "autopulse_theme_v1";
 const DEFAULT_SESSION: SessionContext = { role: "head_office", branchId: "all" };
 const DEFAULT_COUNTS: NavCounts = {
@@ -57,17 +57,27 @@ const FALLBACK_BRANCHES: BranchDTO[] = [
   },
 ];
 
+export interface AuthUser {
+  userId: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  branchId: string | null;
+}
+
 interface AppContextValue {
+  user: AuthUser | null;
   session: SessionContext;
   hydrated: boolean;
   branches: BranchDTO[];
   activeBranch: BranchDTO | null;
   counts: NavCounts;
   theme: "light" | "dark";
-  setRole: (role: UserRole) => void;
   setBranchId: (branchId: string) => void;
   toggleTheme: () => void;
   refreshCounts: () => Promise<void>;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  logout: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -102,7 +112,8 @@ export function useToast(): ToastContextValue {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<SessionContext>(DEFAULT_SESSION);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [branchFilter, setBranchFilter] = useState<string>("all");
   const [hydrated, setHydrated] = useState(false);
   const [branches, setBranches] = useState<BranchDTO[]>(FALLBACK_BRANCHES);
   const [counts, setCounts] = useState<NavCounts>(DEFAULT_COUNTS);
@@ -131,27 +142,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // Hydrate persisted demo session and theme on client mount without synchronous setState
+  // Hydrate real session (cookie), branch filter, and theme on client mount.
   useEffect(() => {
     const id = window.requestAnimationFrame(() => {
       try {
-        const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
-        if (rawSession) {
-          const parsed = JSON.parse(rawSession) as Partial<SessionContext>;
-          const role: UserRole =
-            parsed.role === "head_office" ||
-            parsed.role === "branch_manager" ||
-            parsed.role === "front_desk"
-              ? parsed.role
-              : "head_office";
-          let branchId = typeof parsed.branchId === "string" ? parsed.branchId : "all";
-          if (role !== "head_office" && branchId === "all") {
-            branchId = "br_ikeja";
-          }
-          setSession({ role, branchId });
-        }
+        const storedFilter = window.localStorage.getItem(BRANCH_FILTER_KEY);
+        if (storedFilter) setBranchFilter(storedFilter);
       } catch {
-        // ignore storage errors
+        // ignore
       }
 
       try {
@@ -165,13 +163,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
         // ignore
       }
 
-      setHydrated(true);
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.user) {
+            setUser(data.user);
+          }
+          setHydrated(true);
+        })
+        .catch(() => setHydrated(true));
     });
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  // Load branches once
+  // Load branches once authenticated
   useEffect(() => {
+    if (!user) return;
     let active = true;
     reputationService
       .getBranches()
@@ -186,41 +193,28 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [user]);
 
-  const persistSession = useCallback((next: SessionContext) => {
-    setSession(next);
-    try {
-      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
+  const session = useMemo<SessionContext>(() => {
+    if (!user) return DEFAULT_SESSION;
+    const role = user.role;
+    if (role === "head_office") {
+      return { role, branchId: branchFilter };
     }
-  }, []);
-
-  const setRole = useCallback(
-    (role: UserRole) => {
-      if (role === "head_office") {
-        persistSession({ role, branchId: "all" });
-      } else {
-        if (role === "front_desk") {
-          setCounts(DEFAULT_COUNTS);
-        }
-        const currentBranch =
-          session.branchId && session.branchId !== "all" ? session.branchId : "br_ikeja";
-        persistSession({ role, branchId: currentBranch });
-      }
-    },
-    [persistSession, session.branchId]
-  );
+    return { role, branchId: user.branchId ?? "br_ikeja" };
+  }, [user, branchFilter]);
 
   const setBranchId = useCallback(
     (branchId: string) => {
-      if (session.role !== "head_office" && branchId === "all") {
-        return;
+      if (user && user.role !== "head_office") return; // filter is head-office only
+      setBranchFilter(branchId);
+      try {
+        window.localStorage.setItem(BRANCH_FILTER_KEY, branchId);
+      } catch {
+        // ignore
       }
-      persistSession({ role: session.role, branchId });
     },
-    [persistSession, session.role]
+    [user]
   );
 
   const toggleTheme = useCallback(() => {
@@ -246,7 +240,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, [session]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !user) return;
     let active = true;
     reputationService
       .getNavCounts(session)
@@ -259,7 +253,33 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [hydrated, session]);
+  }, [hydrated, user, session]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: data?.error ?? "Login failed." };
+      }
+      setUser(data.user);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error — please try again." };
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      window.location.href = "/login";
+    }
+  }, []);
 
   const activeBranch = useMemo(() => {
     if (session.branchId === "all") return null;
@@ -268,28 +288,32 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppContextValue>(
     () => ({
+      user,
       session,
       hydrated,
       branches,
       activeBranch,
       counts,
       theme,
-      setRole,
       setBranchId,
       toggleTheme,
       refreshCounts,
+      login,
+      logout,
     }),
     [
+      user,
       session,
       hydrated,
       branches,
       activeBranch,
       counts,
       theme,
-      setRole,
       setBranchId,
       toggleTheme,
       refreshCounts,
+      login,
+      logout,
     ]
   );
 
@@ -309,11 +333,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
               className={cn(
                 "pointer-events-auto flex items-start gap-2.5 rounded-xl border px-3.5 py-3 shadow-lg backdrop-blur-md transition-all",
                 item.variant === "success" &&
-                  "border-emerald-200/90 bg-white/95 text-slate-900 dark:border-emerald-800/70 dark:bg-slate-900/95 dark:text-slate-100",
+                  "border-emerald-200/90 bg-white/95 text-slate-900 dark:border-emerald-800/70 dark:bg-zinc-900/95 dark:text-slate-100",
                 item.variant === "error" &&
-                  "border-rose-200/90 bg-white/95 text-slate-900 dark:border-rose-800/70 dark:bg-slate-900/95 dark:text-slate-100",
+                  "border-rose-200/90 bg-white/95 text-slate-900 dark:border-rose-800/70 dark:bg-zinc-900/95 dark:text-slate-100",
                 item.variant === "info" &&
-                  "border-slate-200 bg-white/95 text-slate-900 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100"
+                  "border-slate-200 bg-white/95 text-slate-900 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-slate-100"
               )}
             >
               {item.variant === "success" && (

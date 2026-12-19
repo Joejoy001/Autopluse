@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import type { SessionContext, UserRole } from "./types";
-
-const VALID_ROLES = new Set<UserRole>(["head_office", "branch_manager", "front_desk"]);
-const VALID_BRANCH_IDS = new Set<string>(["br_ikeja", "br_lekki", "br_surulere"]);
+import { readSessionCookie, type SessionUser } from "./auth";
 
 export const DEFAULT_BRANCH_ID = "br_ikeja";
 
@@ -12,49 +10,59 @@ export interface ResolvedScope {
   branchId: string | null;
   /** The user's assigned branch for role=branch_manager|front_desk. */
   assignedBranchId: string | null;
+  /** Authenticated user (from session cookie). */
+  user: SessionUser;
 }
 
-export function parseSessionFromRequest(req: Request): SessionContext {
-  const headerRole = req.headers.get("x-demo-role");
-  const headerBranch = req.headers.get("x-demo-branch");
+/** Returns the signed session user from the request cookie, or null. */
+export function getSessionUser(req: Request): SessionUser | null {
+  return readSessionCookie(req.headers.get("cookie"));
+}
 
-  const url = new URL(req.url);
-  const queryRole = url.searchParams.get("role");
-  const queryBranch = url.searchParams.get("sessionBranch");
-
-  const rawRole = (headerRole ?? queryRole ?? "head_office") as UserRole;
-  const role: UserRole = VALID_ROLES.has(rawRole) ? rawRole : "head_office";
-
-  const rawBranch = headerBranch ?? queryBranch ?? (role === "head_office" ? "all" : DEFAULT_BRANCH_ID);
-
-  if (role === "head_office") {
-    const branchId = rawBranch === "all" || VALID_BRANCH_IDS.has(rawBranch) ? rawBranch : "all";
-    return { role, branchId };
+export function requireSessionUser(req: Request): SessionUser | NextResponse {
+  const user = getSessionUser(req);
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
-
-  const branchId = VALID_BRANCH_IDS.has(rawBranch) ? rawBranch : DEFAULT_BRANCH_ID;
-  return { role, branchId };
+  return user;
 }
 
-export function resolveScope(req: Request, requestedBranchFilter?: string | null): ResolvedScope {
-  const session = parseSessionFromRequest(req);
+/**
+ * Resolve the request scope from the session cookie.
+ * The optional requestedBranchFilter (query param) narrows Head Office views;
+ * branch_manager / front_desk are always clamped to their assigned branch.
+ * Returns null when unauthenticated — routes should respond 401.
+ */
+export function resolveScope(req: Request, requestedBranchFilter?: string | null): ResolvedScope | null {
+  const user = getSessionUser(req);
+  if (!user) return null;
 
-  if (session.role === "head_office") {
-    const candidate = requestedBranchFilter ?? session.branchId;
+  if (user.role === "head_office") {
+    const candidate = requestedBranchFilter ?? undefined;
     if (!candidate || candidate === "all") {
-      return { role: "head_office", branchId: null, assignedBranchId: null };
+      return { role: "head_office", branchId: null, assignedBranchId: null, user };
     }
     return {
       role: "head_office",
-      branchId: VALID_BRANCH_IDS.has(candidate) ? candidate : null,
+      branchId: candidate,
       assignedBranchId: null,
+      user,
     };
   }
 
   return {
-    role: session.role,
-    branchId: session.branchId,
-    assignedBranchId: session.branchId,
+    role: user.role,
+    branchId: user.branchId,
+    assignedBranchId: user.branchId,
+    user,
+  };
+}
+
+/** Legacy shape used by data-service contexts. */
+export function toSessionContext(scope: ResolvedScope): SessionContext {
+  return {
+    role: scope.role,
+    branchId: scope.branchId ?? scope.assignedBranchId ?? "all",
   };
 }
 
@@ -71,4 +79,12 @@ export function forbidFrontDesk(scope: ResolvedScope): NextResponse | null {
 export function canAccessBranch(scope: ResolvedScope, recordBranchId: string): boolean {
   if (scope.role === "head_office") return true;
   return scope.assignedBranchId === recordBranchId;
+}
+
+/** Machine auth: n8n-style shared-secret header (used for automated job updates). */
+export function hasWebhookSecret(req: Request): boolean {
+  const expected = process.env.N8N_WEBHOOK_SECRET;
+  if (!expected) return false;
+  const got = req.headers.get("x-webhook-secret");
+  return Boolean(got) && got === expected;
 }

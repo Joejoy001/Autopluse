@@ -8,6 +8,9 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const denied = forbidFrontDesk(scope);
     if (denied) return denied;
 

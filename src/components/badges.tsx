@@ -33,7 +33,7 @@ export function RouteBadge({ route, className }: { route: FeedbackRoute; classNa
     needs_human_review:
       "bg-violet-50 text-violet-700 ring-violet-600/20 dark:bg-violet-950/50 dark:text-violet-300 dark:ring-violet-500/30",
     waiting_for_score:
-      "bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-600/40",
+      "bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-zinc-800 dark:text-slate-300 dark:ring-slate-600/40",
   };
 
   const dotColors: Record<FeedbackRoute, string> = {
@@ -61,9 +61,9 @@ export function RouteBadge({ route, className }: { route: FeedbackRoute; classNa
 export function StatusBadge({ status, className }: { status: FeedbackStatus; className?: string }) {
   const styles: Record<FeedbackStatus, string> = {
     waiting_for_score:
-      "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+      "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300",
     pending:
-      "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+      "bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-slate-200",
     posted:
       "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
     sent:
@@ -71,7 +71,7 @@ export function StatusBadge({ status, className }: { status: FeedbackStatus; cla
     acted_on:
       "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
     reviewed:
-      "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
+      "bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-slate-200",
   };
 
   const Icon =
@@ -113,7 +113,7 @@ export function ReasonBadge({
         "inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium",
         isBotched
           ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"
-          : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300",
+          : "border-slate-200 bg-slate-50 text-slate-700 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-slate-300",
         className
       )}
     >
@@ -135,7 +135,7 @@ export function SentimentBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400",
+          "inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-zinc-800 dark:text-slate-400",
           className
         )}
       >
@@ -183,7 +183,7 @@ export function SeverityBadge({
       ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300"
       : severity === 3
       ? "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-300"
-      : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
+      : "border-slate-200 bg-white text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300";
 
   return (
     <span
@@ -255,7 +255,7 @@ export function ConfidenceBadge({ confidence }: { confidence: number | null }) {
         "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 font-mono text-xs font-medium tabular-nums",
         low
           ? "bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
-          : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
       )}
     >
       {low && <HelpCircle className="h-3 w-3" />}
@@ -278,7 +278,7 @@ export function PlateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center whitespace-nowrap rounded-md border border-slate-300/90 bg-slate-50 font-mono font-bold tracking-wider text-slate-800 shadow-2xs dark:border-slate-600/80 dark:bg-slate-800/90 dark:text-slate-100",
+        "inline-flex items-center whitespace-nowrap rounded-md border border-slate-300/90 bg-slate-50 font-mono font-bold tracking-wider text-slate-800 shadow-2xs dark:border-slate-600/80 dark:bg-zinc-800/90 dark:text-slate-100",
         "border-l-[3px] border-l-blue-700 dark:border-l-blue-400",
         size === "xs" ? "px-1.5 py-0.5 text-[10.5px]" : "px-2 py-0.5 text-[11.5px]",
         className

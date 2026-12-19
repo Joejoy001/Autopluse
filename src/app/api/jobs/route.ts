@@ -28,6 +28,9 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const search = url.searchParams.get("search") ?? undefined;
     const jobStatus = url.searchParams.get("jobStatus") ?? undefined;
     const requestStatus = url.searchParams.get("requestStatus") ?? undefined;
@@ -49,6 +52,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const scope = resolveScope(req);
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const body = await req.json();
     const parsed = createJobSchema.safeParse(body);
     if (!parsed.success) {

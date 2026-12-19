@@ -74,12 +74,16 @@ async function request<T>(
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  if (options.ctx) {
-    headers["x-demo-role"] = options.ctx.role;
-    headers["x-demo-branch"] = options.ctx.branchId;
+
+  // Auth comes from the session cookie (sent automatically same-origin).
+  // The branch filter (Head Office) rides along as a query param.
+  let finalUrl = url;
+  if (options.ctx && options.ctx.branchId && options.ctx.branchId !== "all") {
+    const sep = finalUrl.includes("?") ? "&" : "?";
+    finalUrl = `${finalUrl}${sep}branchId=${encodeURIComponent(options.ctx.branchId)}`;
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(finalUrl, {
     method: options.method ?? "GET",
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

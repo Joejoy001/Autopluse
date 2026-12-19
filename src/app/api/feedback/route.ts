@@ -8,6 +8,9 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const scope = resolveScope(req, url.searchParams.get("branchId"));
+    if (!scope) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
     const denied = forbidFrontDesk(scope);
     if (denied) return denied;
 
@@ -22,7 +25,6 @@ export async function GET(req: Request) {
       days: url.searchParams.get("days") ?? undefined,
       sortBy: url.searchParams.get("sortBy") ?? undefined,
       sortDir: sortDirRaw === "asc" ? "asc" : "desc",
-      demoOnly: url.searchParams.get("demoOnly") === "true",
     });
 
     return NextResponse.json(data);

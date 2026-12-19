@@ -9,14 +9,15 @@ import {
   Building2,
   CheckCircle2,
   ClipboardCheck,
-  Database,
   HelpCircle,
   Inbox,
   LayoutDashboard,
+  LogOut,
   MapPin,
   Menu,
   MessageSquareText,
   Moon,
+  ShieldCheck,
   Sun,
   UserCog,
   X,
@@ -24,7 +25,7 @@ import {
 import { BrandLogo } from "./brand-logo";
 import { useApp } from "./providers";
 import { RoutingRulesModal } from "./routing-rules-modal";
-import { ROLE_DESCRIPTIONS, ROLE_LABELS, type UserRole } from "@/lib/types";
+import { ROLE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -69,21 +70,26 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
     title: "Jobs Desk",
     subtitle: "Record arriving vehicles and mark active jobs complete when ready",
   },
+  "/admin": {
+    title: "Admin",
+    subtitle: "Manage staff accounts and branch details",
+  },
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const {
+    user,
     session,
     hydrated,
     branches,
     activeBranch,
     counts,
     theme,
-    setRole,
     setBranchId,
     toggleTheme,
+    logout,
   } = useApp();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -180,6 +186,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             badge: counts.activeJobs > 0 ? counts.activeJobs : undefined,
             badgeTone: "neutral",
           },
+          ...(isFrontDesk
+            ? []
+            : [
+                {
+                  label: "Admin",
+                  href: "/admin",
+                  icon: UserCog,
+                },
+              ]),
         ],
       },
     ];
@@ -194,17 +209,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ? `${activeBranch.name} Branch`
     : "Ikeja Branch";
 
-  const handleRoleChange = (nextRole: UserRole) => {
-    setRole(nextRole);
-    if (nextRole === "front_desk" && pathname !== "/jobs/complete") {
-      router.push("/jobs/complete");
-    }
-  };
-
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white dark:bg-slate-900">
+    <div className="flex h-full flex-col bg-white dark:bg-zinc-900">
       {/* Brand header */}
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-5 dark:border-slate-800">
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-5 dark:border-zinc-800">
         <Link href={isFrontDesk ? "/jobs/complete" : "/"} className="min-w-0">
           <BrandLogo />
         </Link>
@@ -286,7 +294,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             item.badgeTone === "neutral" &&
                               (active
                                 ? "bg-white/20 text-white"
-                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300")
+                                : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300")
                           )}
                           title={
                             item.href === "/feedback"
@@ -315,7 +323,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               setMobileOpen(false);
               setRulesOpen(true);
             }}
-            className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
           >
             <BookOpen className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
             View Scoring &amp; Routing Rules
@@ -323,71 +331,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Demo Role & Branch Switcher */}
-      <div className="shrink-0 border-t border-slate-200/80 p-3.5 dark:border-slate-800">
-        <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-slate-700/80 dark:bg-slate-800/60">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              <UserCog className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-              Demo Role Switcher
-            </span>
-            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-              DEMO
-            </span>
-          </div>
-
-          <div className="space-y-2">
-            <div>
-              <label
-                htmlFor="demo-role-select"
-                className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400"
-              >
-                Role
-              </label>
-              <select
-                id="demo-role-select"
-                value={session.role}
-                onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-2xs outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-500 dark:focus:ring-blue-950"
-              >
-                <option value="head_office">Head Office</option>
-                <option value="branch_manager">Branch Manager</option>
-                <option value="front_desk">Front Desk</option>
-              </select>
-              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                {ROLE_DESCRIPTIONS[session.role]}
+      {/* Signed-in user */}
+      <div className="shrink-0 border-t border-slate-200/80 p-3.5 dark:border-zinc-800">
+        <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-zinc-700/80 dark:bg-zinc-800/60">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white dark:bg-blue-600">
+              {(user?.name ?? "U")
+                .split(" ")
+                .map((p) => p[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-slate-100">
+                {user?.name ?? "Signed in"}
+              </p>
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {ROLE_LABELS[session.role]}
+                {branchLabel ? ` · ${branchLabel}` : ""}
               </p>
             </div>
-
-            <div>
-              <label
-                htmlFor="demo-branch-select"
-                className="mb-1 block text-[11px] font-medium text-slate-500 dark:text-slate-400"
-              >
-                {isHeadOffice ? "Branch Filter" : "Assigned Branch"}
-              </label>
-              <select
-                id="demo-branch-select"
-                value={session.branchId}
-                onChange={(e) => setBranchId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-2xs outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-500 dark:focus:ring-blue-950"
-              >
-                {isHeadOffice && <option value="all">All Branches (Lagos)</option>}
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+              title="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign out
+            </button>
           </div>
+          {session.role === "head_office" && (
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+              <ShieldCheck className="h-3 w-3" />
+              Head Office access · all branches
+            </p>
+          )}
         </div>
 
         <div className="mt-2.5 flex items-center justify-between px-1 text-[11px] text-slate-400 dark:text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <Database className="h-3 w-3" />
-            Sample DB • n8n-ready
-          </span>
+          <span>AutoPulse · Reputation Engine</span>
           <span>Lagos, NG</span>
         </div>
       </div>
@@ -395,9 +379,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-black dark:text-slate-100">
       {/* Desktop fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-slate-200/80 lg:block dark:border-slate-800">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] border-r border-slate-200/80 lg:block dark:border-zinc-800">
         {sidebarContent}
       </aside>
 
@@ -422,12 +406,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content area */}
       <div className="flex min-h-screen flex-col lg:pl-[264px]">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 dark:border-slate-800 dark:bg-slate-900/90">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md sm:px-6 dark:border-zinc-800 dark:bg-zinc-900/90">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 lg:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 lg:hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300 dark:hover:bg-slate-700"
               aria-label="Open menu"
             >
               <Menu className="h-4.5 w-4.5" />
@@ -447,7 +431,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 lg:hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
               title="Switch role or branch"
             >
               <MapPin className="h-3.5 w-3.5 text-slate-500" />
@@ -458,7 +442,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Desktop Head Office quick branch switcher */}
             {isHeadOffice ? (
-              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 lg:flex dark:border-slate-700 dark:bg-slate-800/80">
+              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 lg:flex dark:border-zinc-700 dark:bg-zinc-800/80">
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
                 <select
                   aria-label="Filter by branch"
@@ -466,18 +450,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onChange={(e) => setBranchId(e.target.value)}
                   className="bg-transparent pr-1 text-xs font-medium text-slate-800 outline-none dark:text-slate-100"
                 >
-                  <option value="all" className="dark:bg-slate-900">
+                  <option value="all" className="dark:bg-zinc-900">
                     All Branches
                   </option>
                   {branches.map((b) => (
-                    <option key={b.id} value={b.id} className="dark:bg-slate-900">
+                    <option key={b.id} value={b.id} className="dark:bg-zinc-900">
                       {b.name}
                     </option>
                   ))}
                 </select>
               </div>
             ) : (
-              <span className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 lg:inline-flex dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200">
+              <span className="hidden items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 lg:inline-flex dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-slate-200">
                 <MapPin className="h-3.5 w-3.5 text-slate-500" />
                 {ROLE_LABELS[session.role]} · {branchLabel}
               </span>
@@ -499,7 +483,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setRulesOpen(true)}
-                className="hidden h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="hidden h-9 items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 sm:inline-flex dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 title="View scoring and routing rules"
               >
                 <BookOpen className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
@@ -511,7 +495,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
@@ -524,7 +508,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {!hydrated || isBlockedForFrontDesk ? (
             <div className="flex min-h-[50vh] items-center justify-center">
-              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800 dark:border-slate-700 dark:border-t-blue-500" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-slate-800 dark:border-zinc-700 dark:border-t-blue-500" />
             </div>
           ) : (
             children

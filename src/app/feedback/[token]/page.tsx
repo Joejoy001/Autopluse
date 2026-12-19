@@ -76,14 +76,14 @@ export default function PublicCustomerFeedbackPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 px-4 py-6 text-slate-900 sm:py-10 dark:bg-[#0b1120] dark:text-slate-100">
+    <div className="flex min-h-screen flex-col bg-slate-50 px-4 py-6 text-slate-900 sm:py-10 dark:bg-black dark:text-slate-100">
       {/* Subtle top bar */}
       <div className="mx-auto mb-6 flex w-full max-w-xl items-center justify-between">
         <BrandLogo />
         <button
           type="button"
           onClick={toggleTheme}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-300"
           aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
         >
           {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -92,7 +92,7 @@ export default function PublicCustomerFeedbackPage() {
 
       {/* Main centered feedback card */}
       <main className="mx-auto flex w-full max-w-xl flex-1 items-start sm:items-center">
-        <div className="w-full overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/30">
+        <div className="w-full overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/30">
           {/* Serene editorial banner */}
           <div className="relative h-36 w-full overflow-hidden bg-slate-900 sm:h-44">
             <Image
@@ -125,13 +125,13 @@ export default function PublicCustomerFeedbackPage() {
           <div className="p-6 sm:p-8">
             {loading ? (
               <div className="space-y-4 py-6 animate-pulse">
-                <div className="h-7 w-2/3 rounded-lg bg-slate-200 dark:bg-slate-800" />
-                <div className="h-4 w-1/2 rounded-lg bg-slate-100 dark:bg-slate-800/70" />
-                <div className="h-40 w-full rounded-2xl bg-slate-100 dark:bg-slate-800/70" />
+                <div className="h-7 w-2/3 rounded-lg bg-slate-200 dark:bg-zinc-800" />
+                <div className="h-4 w-1/2 rounded-lg bg-slate-100 dark:bg-zinc-800/70" />
+                <div className="h-40 w-full rounded-2xl bg-slate-100 dark:bg-zinc-800/70" />
               </div>
             ) : notFound ? (
               <div className="py-8 text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-slate-400">
                   <AlertCircle className="h-6 w-6" />
                 </div>
                 <h1 className="text-xl font-semibold text-slate-900 dark:text-white">
@@ -193,7 +193,7 @@ export default function PublicCustomerFeedbackPage() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tell us about the service, wait time, team, or anything else on your mind..."
-                    className="min-h-[190px] w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-400 focus:bg-white focus:ring-4 focus:ring-slate-200/70 dark:border-slate-700 dark:bg-slate-950/70 dark:text-white dark:focus:border-blue-500 dark:focus:bg-slate-950 dark:focus:ring-blue-950/70"
+                    className="min-h-[190px] w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/60 p-4 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-slate-400 focus:bg-white focus:ring-4 focus:ring-slate-200/70 dark:border-zinc-700 dark:bg-black/70 dark:text-white dark:focus:border-blue-500 dark:focus:bg-slate-950 dark:focus:ring-blue-950/70"
                   />
                   <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
                     <span>No account required · Goes directly to our team</span>

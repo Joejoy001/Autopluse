@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { resolveScope } from "@/lib/access";
+import { hasWebhookSecret, resolveScope, type ResolvedScope } from "@/lib/access";
 import { updateJob } from "@/lib/repository";
 import { ROLE_LABELS } from "@/lib/types";
 
@@ -27,7 +27,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const scope = resolveScope(req);
+    let scope = resolveScope(req);
     const { id } = await context.params;
     const body = await req.json();
     const parsed = patchJobSchema.safeParse(body);
@@ -36,6 +36,33 @@ export async function PATCH(
         { error: parsed.error.issues[0]?.message ?? "Invalid job update." },
         { status: 400 }
       );
+    }
+
+    // Machine path: n8n "Mark Request Sent" — webhook secret may update ONLY
+    // feedbackRequestStatus. Everything else requires a logged-in session.
+    if (!scope) {
+      const onlyMarkSent =
+        parsed.data.feedbackRequestStatus !== undefined &&
+        parsed.data.jobStatus === undefined &&
+        parsed.data.plateNumber === undefined &&
+        parsed.data.serviceDone === undefined;
+      if (onlyMarkSent && hasWebhookSecret(req)) {
+        scope = {
+          role: "head_office",
+          branchId: null,
+          assignedBranchId: null,
+          user: {
+            userId: "system",
+            name: "Automation",
+            email: "automation@autopulse.local",
+            role: "head_office",
+            branchId: null,
+            exp: Date.now() + 60_000,
+          },
+        } satisfies ResolvedScope;
+      } else {
+        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+      }
     }
 
     const updated = await updateJob(scope, id, {

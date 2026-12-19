@@ -27,10 +27,10 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
       onClick={onClose}
     >
       <div
-        className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 dark:border-zinc-800">
           <div>
             <h2
               id="routing-rules-title"
@@ -54,7 +54,7 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
         </div>
 
         <div className="space-y-4 px-6 py-5 text-sm">
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-slate-800/70">
+          <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3.5 text-xs dark:bg-zinc-800/70">
             <div>
               <div className="font-medium text-slate-500 dark:text-slate-400">Sentiment Scale</div>
               <div className="mt-0.5 font-mono text-sm font-semibold text-slate-900 dark:text-white">
@@ -67,7 +67,7 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
                 1 (mild) to 5 (critical)
               </div>
             </div>
-            <div className="col-span-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70">
+            <div className="col-span-2 border-t border-slate-200/70 pt-2.5 dark:border-zinc-700/70">
               <div className="font-medium text-slate-500 dark:text-slate-400">
                 Complaint Reasons
               </div>
@@ -76,7 +76,7 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
                   (r) => (
                     <span
                       key={r}
-                      className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700"
+                      className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-zinc-900 dark:ring-slate-700"
                     >
                       {r}
                     </span>
@@ -136,7 +136,7 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-800/40">
               <Clock className="mt-0.5 h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
               <div>
                 <div className="font-semibold text-slate-900 dark:text-slate-100">
@@ -150,7 +150,7 @@ export function RoutingRulesModal({ open, onClose }: RoutingRulesModalProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 dark:border-zinc-800 dark:text-slate-400">
             <ShieldCheck className="h-4 w-4 shrink-0 text-slate-500" />
             <span>
               <strong>Human-in-the-loop safety:</strong> This app never emails, texts, or messages

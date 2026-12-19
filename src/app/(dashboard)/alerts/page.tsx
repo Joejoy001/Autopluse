@@ -188,7 +188,7 @@ function ManagerAlertsContent() {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
           <button
             type="button"
             onClick={() => setTab("open")}
@@ -207,7 +207,7 @@ function ManagerAlertsContent() {
                   ? "bg-white/25 text-white"
                   : openAlerts.length > 0
                   ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
               )}
             >
               {openAlerts.length}
@@ -229,7 +229,7 @@ function ManagerAlertsContent() {
                 "rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
                 tab === "resolved"
                   ? "bg-white/20 text-white"
-                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                  : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
               )}
             >
               {resolvedAlerts.length}
@@ -243,7 +243,7 @@ function ManagerAlertsContent() {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-72 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+              className="h-72 rounded-2xl border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
             />
           ))}
         </div>
@@ -271,10 +271,10 @@ function ManagerAlertsContent() {
               <article
                 key={alert.id}
                 className={cn(
-                  "overflow-hidden rounded-2xl border bg-white shadow-sm transition dark:bg-slate-900",
+                  "overflow-hidden rounded-2xl border bg-white shadow-sm transition dark:bg-zinc-900",
                   isOpen
                     ? "border-rose-300/90 border-l-4 border-l-rose-600 dark:border-rose-800 dark:border-l-rose-500"
-                    : "border-slate-200/90 dark:border-slate-800",
+                    : "border-slate-200/90 dark:border-zinc-800",
                   isFocused && "ring-2 ring-rose-400/60"
                 )}
               >
@@ -284,7 +284,7 @@ function ManagerAlertsContent() {
                     "flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5",
                     isOpen
                       ? "border-rose-200/80 bg-rose-50/75 dark:border-rose-900/60 dark:bg-rose-950/35"
-                      : "border-slate-100 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-800/40"
+                      : "border-slate-100 bg-slate-50/70 dark:border-zinc-800 dark:bg-zinc-800/40"
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +339,7 @@ function ManagerAlertsContent() {
                       </div>
                     </div>
 
-                    <blockquote className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-[14px] leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100">
+                    <blockquote className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-[14px] leading-relaxed text-slate-800 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-slate-100">
                       “{alert.message}”
                     </blockquote>
 
@@ -367,7 +367,7 @@ function ManagerAlertsContent() {
                           {alert.priorComplaints.map((prev) => (
                             <div
                               key={prev.id}
-                              className="rounded-lg border border-rose-200/70 bg-white/90 p-3 text-xs dark:border-rose-900/50 dark:bg-slate-900/80"
+                              className="rounded-lg border border-rose-200/70 bg-white/90 p-3 text-xs dark:border-rose-900/50 dark:bg-zinc-900/80"
                             >
                               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                                 <span>
@@ -390,7 +390,7 @@ function ManagerAlertsContent() {
                   </div>
 
                   {/* Right: Draft reply + resolution action */}
-                  <div className="flex flex-col justify-between gap-4 bg-slate-50/50 p-5 sm:p-6 lg:col-span-6 dark:bg-slate-950/30">
+                  <div className="flex flex-col justify-between gap-4 bg-slate-50/50 p-5 sm:p-6 lg:col-span-6 dark:bg-black/30">
                     <div>
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <label
@@ -403,7 +403,7 @@ function ManagerAlertsContent() {
                         <button
                           type="button"
                           onClick={() => void handleCopyDraft(alert)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
                         >
                           {copiedId === alert.id ? (
                             <>
@@ -427,12 +427,12 @@ function ManagerAlertsContent() {
                           setDrafts((prev) => ({ ...prev, [alert.id]: e.target.value }))
                         }
                         placeholder="No draft reply attached — write your personal manager outreach here..."
-                        className="w-full resize-y rounded-xl border border-slate-200 bg-white p-3 text-[13px] leading-relaxed text-slate-800 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 read-only:bg-slate-50 read-only:text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:read-only:bg-slate-900/60"
+                        className="w-full resize-y rounded-xl border border-slate-200 bg-white p-3 text-[13px] leading-relaxed text-slate-800 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200 read-only:bg-slate-50 read-only:text-slate-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-100 dark:read-only:bg-slate-900/60"
                       />
                     </div>
 
                     {isOpen ? (
-                      <div className="space-y-2.5 border-t border-slate-200/80 pt-4 dark:border-slate-800">
+                      <div className="space-y-2.5 border-t border-slate-200/80 pt-4 dark:border-zinc-800">
                         <label
                           htmlFor={`alert-note-${alert.id}`}
                           className="block text-xs font-semibold text-slate-700 dark:text-slate-200"
@@ -454,7 +454,7 @@ function ManagerAlertsContent() {
                             }
                           }}
                           placeholder="e.g. Called customer, apologized, booked free warranty re-check for tomorrow at 9 AM."
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:focus:border-rose-500 dark:focus:ring-rose-950"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 outline-none transition focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:focus:border-rose-500 dark:focus:ring-rose-950"
                         />
                         {noteErrors[alert.id] && (
                           <p className="text-xs font-medium text-rose-600 dark:text-rose-400">

@@ -21,7 +21,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/80 px-6 py-14 text-center dark:border-slate-800 dark:bg-slate-900/50",
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/80 px-6 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900/50",
         className
       )}
     >
@@ -30,7 +30,7 @@ export function EmptyState({
           "mb-4 flex h-12 w-12 items-center justify-center rounded-2xl",
           tone === "positive"
             ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
-            : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+            : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-slate-400"
         )}
       >
         <Icon className="h-6 w-6" />
