@@ -437,7 +437,7 @@ export async function updateJob(
   // n8n integration: fire-and-forget when a job is newly marked complete so the
   // feedback-request workflow can email the customer their private link.
   if (patch.jobStatus === "completed" && existing.jobStatus !== "completed") {
-    notifyJobCompleted(result);
+    await notifyJobCompleted(result);
   }
 
   return result;
@@ -539,7 +539,7 @@ export async function submitPublicFeedback(
 
   // n8n integration: fire-and-forget so the AI scoring workflow can pick the
   // message up immediately and call back through /api/webhooks/n8n/score.
-  notifyFeedbackReceived({
+  await notifyFeedbackReceived({
     feedbackId: newId,
     message: message.trim(),
     job: {

@@ -148,7 +148,14 @@
       "position": [
         800,
         240
-      ]
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
     },
     {
       "parameters": {
@@ -484,6 +491,10 @@
             {
               "name": "ngrok-skip-browser-warning",
               "value": "true"
+            },
+            {
+              "name": "x-webhook-secret",
+              "value": "={{ $('Get Config').first().json.webhookSecret }}"
             }
           ]
         },
@@ -747,6 +758,23 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "c5d36ecc-dd37-4e27-bef7-cd61a73f44ac",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "b1bbb3a1-f3e6-46c1-85a6-cf2f26155f63",
+      "name": "Feedback Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "c5d36ecc-dd37-4e27-bef7-cd61a73f44ac"
     }
   ],
   "connections": {
@@ -1001,6 +1029,17 @@
           }
         ],
         []
+      ]
+    },
+    "Feedback Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },

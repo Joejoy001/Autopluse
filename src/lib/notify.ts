@@ -67,7 +67,7 @@ async function postToN8n(url: string, payload: Record<string, unknown>): Promise
  * uses this to email the customer their private feedback link and then PATCH
  * feedbackRequestStatus='sent' back onto the job.
  */
-export function notifyJobCompleted(job: JobWithDetails): void {
+export async function notifyJobCompleted(job: JobWithDetails): Promise<void> {
   const url = process.env.N8N_JOB_COMPLETED_WEBHOOK_URL;
   if (!url) return;
 
@@ -82,7 +82,7 @@ export function notifyJobCompleted(job: JobWithDetails): void {
     name: job.branchName,
   };
 
-  void postToN8n(url, {
+  await postToN8n(url, {
     event: "job.completed",
     sentAt: new Date().toISOString(),
     job: {
@@ -103,7 +103,7 @@ export function notifyJobCompleted(job: JobWithDetails): void {
  * n8n's scoring workflow picks it up, scores it with the LLM, and calls the
  * app's /api/webhooks/n8n/score endpoint with the structured result.
  */
-export function notifyFeedbackReceived(input: {
+export async function notifyFeedbackReceived(input: {
   feedbackId: string;
   message: string;
   job: {
@@ -115,11 +115,11 @@ export function notifyFeedbackReceived(input: {
   };
   customer: CustomerBrief;
   branch: BranchBrief;
-}): void {
+}): Promise<void> {
   const url = process.env.N8N_FEEDBACK_WEBHOOK_URL;
   if (!url) return;
 
-  void postToN8n(url, {
+  await postToN8n(url, {
     event: "feedback.received",
     sentAt: new Date().toISOString(),
     feedback: {
