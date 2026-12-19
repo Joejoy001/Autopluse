@@ -31,7 +31,7 @@
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "={{ $('Get Config3').first().json.alertEmail || $('Get Config3').first().json.fallbackEmail }}",
+        "sendTo": "={{ .first().json.alertEmail || .first().json.fallbackEmail }}",
         "subject": "=n8n failure: {{ $('Error Trigger').item.json.workflow.name }}",
         "emailType": "text",
         "message": "=Workflow: {{ $('Error Trigger').item.json.workflow.name }}\nFailed node: {{ $('Error Trigger').item.json.execution.lastNodeExecuted }}\nError: {{ $('Error Trigger').item.json.execution.error.message }}\nExecution: {{ $('Error Trigger').item.json.execution.url }}",
