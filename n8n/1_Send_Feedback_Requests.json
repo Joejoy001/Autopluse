@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## 1 - Send Feedback Requests\nINSTANT: the website calls the webhook the moment a job is marked complete; the customer gets their feedback link immediately (name, branch, service and plate are in the email; the form itself is tied to that exact job via its token).\n\n'Catch Up Now (manual)' is a recovery button only — run it by hand if a webhook was ever lost (e.g. n8n was down). It finds completed jobs not yet emailed.\n\ntestMode TRUE sends every email to testEmail. Only jobs completed after Config > goLiveFrom (UTC) are handled. Website .env needs N8N_JOB_COMPLETED_WEBHOOK_URL pointing at this workflow's webhook URL.\n\nAfter import: set Settings > Error Workflow to '4 - Error Alerts'."
+        "content": "## 1 - Send Feedback Requests\nINSTANT: the website calls the webhook the moment a job is marked complete; the customer gets their feedback link immediately (name, branch, service and plate are in the email; the form itself is tied to that exact job via its token).\n\n'Catch Up Now (manual)' is a recovery button only \u2014 run it by hand if a webhook was ever lost (e.g. n8n was down). It finds completed jobs not yet emailed.\n\ntestMode TRUE sends every email to testEmail. Only jobs completed after Config > goLiveFrom (UTC) are handled. Website .env needs N8N_JOB_COMPLETED_WEBHOOK_URL pointing at this workflow's webhook URL.\n\nAfter import: set Settings > Error Workflow to '4 - Error Alerts'."
       },
       "id": "w1_note",
       "name": "Note 1",
@@ -62,8 +62,8 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json;\nconst job = j.job ?? {};\nconst customer = j.customer ?? {};\nconst branch = j.branch ?? {};\nconst name = customer.name ?? j.customerName ?? 'Customer';\nreturn { json: {\n  jobId: job.id ?? j.jobId ?? '',\n  plateNumber: job.plateNumber ?? j.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? j.serviceDone ?? '',\n  completedAt: job.completedAt ?? j.completedAt ?? null,\n  feedbackToken: job.feedbackToken ?? j.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? j.customerEmail ?? '',\n  customerPhone: customer.phone ?? j.customerPhone ?? '',\n  branchName: branch.name ?? j.branchName ?? '',\n  feedbackUrl: j.feedbackUrl ?? null,\n}};"
+        "mode": "runOnceForAllItems",
+        "jsCode": "const srcRaw = $('Job Completed Webhook').first().json;\nconst src = srcRaw.body ?? srcRaw;\nconst cfg = $('Get Config').first().json;\nconst job = src.job ?? {};\nconst customer = src.customer ?? {};\nconst branch = src.branch ?? {};\nconst name = customer.name ?? src.customerName ?? 'Customer';\nreturn [{ json: {\n  jobId: job.id ?? src.jobId ?? '',\n  plateNumber: job.plateNumber ?? src.plateNumber ?? '',\n  serviceDone: job.serviceDone ?? src.serviceDone ?? '',\n  completedAt: job.completedAt ?? src.completedAt ?? null,\n  feedbackToken: job.feedbackToken ?? src.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: customer.firstName ?? name.split(' ')[0],\n  customerEmail: customer.email ?? src.customerEmail ?? '',\n  customerPhone: customer.phone ?? src.customerPhone ?? '',\n  branchName: branch.name ?? src.branchName ?? '',\n  feedbackUrl: src.feedbackUrl ?? null,\n  siteUrl: cfg.siteUrl ?? '',\n  testMode: cfg.testMode ?? 'FALSE',\n  testEmail: cfg.testEmail ?? '',\n  goLiveFrom: cfg.goLiveFrom ?? '',\n}}];"
       },
       "id": "w1_norm",
       "name": "Normalize Job",
@@ -101,7 +101,7 @@
                 "type": "dateTime",
                 "operation": "after"
               },
-              "rightValue": "={{ $('Get Config').first().json.goLiveFrom }}"
+              "rightValue": "={{ $json.goLiveFrom }}"
             }
           ]
         },
@@ -235,7 +235,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const j = $json;\nconst cfg = $('Get Config (catch-up)').first().json;\nconst name = j.customerName ?? 'Customer';\nconst base = String(cfg.siteUrl ?? '').replace(/\\/+$/, '');\nreturn { json: {\n  jobId: j.id ?? j.jobId ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  completedAt: j.completedAt ?? null,\n  feedbackToken: j.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? '',\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  feedbackUrl: j.feedbackToken ? base + '/feedback/' + j.feedbackToken : null,\n}};"
+        "jsCode": "const j = $json;\nconst cfg = $('Get Config (catch-up)').first().json;\nconst name = j.customerName ?? 'Customer';\nconst base = String(cfg.siteUrl ?? '').replace(/\\/+$/, '');\nreturn { json: {\n  jobId: j.id ?? j.jobId ?? '',\n  plateNumber: j.plateNumber ?? '',\n  serviceDone: j.serviceDone ?? '',\n  completedAt: j.completedAt ?? null,\n  feedbackToken: j.feedbackToken ?? '',\n  customerName: name,\n  customerFirstName: name.split(' ')[0],\n  customerEmail: j.customerEmail ?? '',\n  customerPhone: j.customerPhone ?? '',\n  branchName: j.branchName ?? '',\n  feedbackUrl: j.feedbackToken ? base + '/feedback/' + j.feedbackToken : null,\n  siteUrl: base,\n  testMode: cfg.testMode ?? 'FALSE',\n  testEmail: cfg.testEmail ?? '',\n  goLiveFrom: cfg.goLiveFrom ?? '',\n}};"
       },
       "id": "w1_norm2",
       "name": "Normalize Polled Job",
@@ -264,10 +264,10 @@
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? $('Get Config').first().json.testEmail : $json.customerEmail }}",
+        "sendTo": "={{ String($json.testMode).toUpperCase() === 'TRUE' ? $json.testEmail : $json.customerEmail }}",
         "subject": "=How was your visit to {{ $json.branchName }}? [ref:{{ $json.feedbackToken }}]",
         "emailType": "html",
-        "message": "=<p>Hello {{ $json.customerFirstName }},</p><p>Thank you for choosing {{ $json.branchName }} for your {{ $json.serviceDone }} ({{ $json.plateNumber }}).</p><p>We would love to hear how your visit went. It takes one minute:</p><p><a href=\\\"{{ $('Get Config').first().json.siteUrl }}/feedback/{{ $json.feedbackToken }}\\\">Tell us about your visit</a></p><p>You can also simply reply to this email with your thoughts.</p><p>Thank you,<br>The team at {{ $json.branchName }}</p>{{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? '<p><i>[TEST MODE: this email was meant for ' + $json.customerEmail + ']</i></p>' : '' }}",
+        "message": "=<p>Hello {{ $json.customerFirstName }},</p><p>Thank you for choosing {{ $json.branchName }} for your {{ $json.serviceDone }} ({{ $json.plateNumber }}).</p><p>We would love to hear how your visit went. It takes one minute:</p><p><a href=\\\"{{ $json.siteUrl }}/feedback/{{ $json.feedbackToken }}\\\">Tell us about your visit</a></p><p>You can also simply reply to this email with your thoughts.</p><p>Thank you,<br>The team at {{ $json.branchName }}</p>{{ String($json.testMode).toUpperCase() === 'TRUE' ? '<p><i>[TEST MODE: this email was meant for ' + $json.customerEmail + ']</i></p>' : '' }}",
         "options": {
           "appendAttribution": false
         }
@@ -287,7 +287,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ $('Get Config').first().json.siteUrl }}/api/jobs/{{ $('Ready to Send').item.json.jobId }}",
+        "url": "={{ $('Ready to Send').item.json.siteUrl }}/api/jobs/{{ $('Ready to Send').item.json.jobId }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -336,8 +336,8 @@
             "customer": "={{ $('Ready to Send').item.json.customerName }}",
             "plate": "={{ $('Ready to Send').item.json.plateNumber }}",
             "service": "={{ $('Ready to Send').item.json.serviceDone }}",
-            "emailed_to": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' ? $('Get Config').first().json.testEmail : $('Ready to Send').item.json.customerEmail }}",
-            "test_mode": "={{ String($('Get Config').first().json.testMode).toUpperCase() === 'TRUE' }}"
+            "emailed_to": "={{ String($('Ready to Send').item.json.testMode).toUpperCase() === 'TRUE' ? $('Ready to Send').item.json.testEmail : $('Ready to Send').item.json.customerEmail }}",
+            "test_mode": "={{ String($('Ready to Send').item.json.testMode).toUpperCase() === 'TRUE' }}"
           },
           "matchingColumns": [],
           "schema": []
