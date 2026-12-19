@@ -2,11 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { CheckCircle2, MapPin, Moon, Send, Sun, Wrench, AlertCircle } from "lucide-react";
+import { CheckCircle2, MapPin, Send, Wrench, AlertCircle } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { useApp } from "@/components/providers";
 import { DataServiceError, reputationService } from "@/lib/data-service";
 import type { PublicFeedbackJob } from "@/lib/types";
 import { formatShortDate } from "@/lib/utils";
@@ -14,7 +12,6 @@ import { formatShortDate } from "@/lib/utils";
 export default function PublicCustomerFeedbackPage() {
   const params = useParams<{ token: string }>();
   const token = params?.token ?? "";
-  const { theme, toggleTheme } = useApp();
 
   const [job, setJob] = useState<PublicFeedbackJob | null>(null);
   const [loading, setLoading] = useState(true);
@@ -78,16 +75,8 @@ export default function PublicCustomerFeedbackPage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 px-4 py-6 text-slate-900 sm:py-10 dark:bg-black dark:text-slate-100">
       {/* Subtle top bar */}
-      <div className="mx-auto mb-6 flex w-full max-w-xl items-center justify-between">
+      <div className="mx-auto mb-6 flex w-full max-w-xl items-center">
         <BrandLogo />
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-2xs transition hover:bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-300"
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
       </div>
 
       {/* Main centered feedback card */}
@@ -221,11 +210,8 @@ export default function PublicCustomerFeedbackPage() {
         </div>
       </main>
 
-      <footer className="mx-auto mt-8 flex w-full max-w-xl items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+      <footer className="mx-auto mt-8 w-full max-w-xl text-center text-[11px] text-slate-400 dark:text-slate-500">
         <span>AutoPulse Car Care &amp; Auto Repair · Lagos, Nigeria</span>
-        <Link href="/feedback" className="hover:text-slate-600 dark:hover:text-slate-300">
-          Staff dashboard →
-        </Link>
       </footer>
     </div>
   );
